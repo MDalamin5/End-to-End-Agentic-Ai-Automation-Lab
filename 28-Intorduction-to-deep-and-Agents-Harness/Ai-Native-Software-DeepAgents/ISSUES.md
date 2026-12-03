@@ -5,8 +5,8 @@ Known problems and gaps. Severity: **H** breaks a PRD goal, **M** limits correct
 | # | Sev | Issue | Fix | Milestone |
 |---|---|---|---|---|
 | ~~1~~ | H | Confirmation for destructive actions is prompt-only; the model can skip it (G3, FR5) | LangGraph `interrupt` / `interrupt_on` for cancel and price change >20% | M1 ✅ **Fixed: `interrupt()` gate in `store.py`, CLI approval loop in `main.py`** |
-| 2 | H | Layer 1 tests done (15 pytest cases); Layer 2 live evals E1-E7 still missing (specs/08) | Layer 1 tool tests T1–T8, then Layer 2 evals E1–E7 | M1 |
-| 3 | H | Live agent never run end to end; needs `DEEPSEEK_API_KEY`, and the `deepseek-flash` model name is unverified | Run E1–E7, confirm model id | M1 |
+| 2 | H | Layer 1 tests and Layer 2 eval harness written (`apps/evals/`); full eval run pending (specs/08) | Layer 1 tool tests T1–T8, then Layer 2 evals E1–E7 | M1 |
+| 3 | H | Live agent verified once (E1 passed, `deepseek-flash` model id works); full E1–E7 x5 run not yet done | `python -m evals.run_evals` from `apps/` | M1 |
 | ~~4~~ | M | No audit log of write actions (FR8) | Append-only JSONL per specs/06 §7.3 | M1 ✅ **Fixed: `tools/audit.py` writes `apps/audit.jsonl`** |
 | 5 | M | Order totals use current price, so a price change rewrites history | Snapshot unit price on the order line | M2 |
 | 6 | M | Shipping does not decrement stock | Decide policy (see DECISIONS D9), then implement | M1 |
