@@ -1,0 +1,18 @@
+# Issues
+
+Known problems and gaps. Severity: **H** breaks a PRD goal, **M** limits correctness or maintainability, **L** cosmetic. Source specs in parentheses.
+
+| # | Sev | Issue | Fix | Milestone |
+|---|---|---|---|---|
+| 1 | H | Confirmation for destructive actions is prompt-only; the model can skip it (G3, FR5) | LangGraph `interrupt` / `interrupt_on` for cancel and price change >20% | M1 |
+| 2 | H | No automated tests; behaviour is unverified beyond a manual smoke check (specs/08) | Layer 1 tool tests T1–T8, then Layer 2 evals E1–E7 | M1 |
+| 3 | H | Live agent never run end to end; needs `DEEPSEEK_API_KEY`, and the `deepseek-flash` model name is unverified | Run E1–E7, confirm model id | M1 |
+| 4 | M | No audit log of write actions (FR8) | Append-only JSONL per specs/06 §7.3 | M1 |
+| 5 | M | Order totals use current price, so a price change rewrites history | Snapshot unit price on the order line | M2 |
+| 6 | M | Shipping does not decrement stock | Decide policy (see DECISIONS D9), then implement | M1 |
+| 7 | M | `MemorySaver` loses memory on restart | Persistent checkpointer | M2 |
+| 8 | M | Repo `.gitignore` line 177 `tools/` ignores `apps/src/tools/`; new files there need `git add -f` | Add `!**/apps/src/tools/` exception | now |
+| 9 | M | `main.py` has no error handling; a model/API error ends the session | Catch, print, continue | M1 |
+| 10 | L | `prompts/__inti__.py` is misnamed (works only as a namespace package) | Rename to `__init__.py` | now |
+| 11 | L | `nodes/` and `storefront/` are empty placeholders | Fill in M1/M2 | M1/M2 |
+| 12 | L | Mock data only; no real catalog | Real backend adapter | M2 |

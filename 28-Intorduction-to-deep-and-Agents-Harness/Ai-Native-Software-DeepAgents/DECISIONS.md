@@ -1,0 +1,26 @@
+# Decisions
+
+Lightweight decision log. Status: **Accepted**, **Open**, **Superseded**.
+
+## Accepted
+
+| ID | Decision | Why | Trade-off |
+|---|---|---|---|
+| D1 | Build on `deepagents.create_deep_agent` | Gives planning, subagents and context management out of the box; matches the course module | Tied to the library's conventions |
+| D2 | DeepSeek via `langchain_deepseek`, model name from `DEEPSEEK_MODEL` | Consistent with earlier modules; cheap | Provider-specific; model id needs verifying |
+| D3 | In-memory `_DB` behind stable tool signatures | Fast to build and test; real backend later changes one file | No persistence, no concurrency |
+| D4 | Separate `READ_TOOLS` and `WRITE_TOOLS` lists | Lets subagents be read-only | Two lists to keep in sync |
+| D5 | Tools return error strings instead of raising | Model can read and report failures; no crashed runs | Errors are not machine-typed |
+| D6 | v1 confirmation by prompt, hard interrupt in v1.1 | Ship the loop first, then harden | Gap until M1 (ISSUES #1) |
+| D7 | `MemorySaver` with one thread per owner | Simplest working memory | Non-persistent (ISSUES #7) |
+| D8 | Specs split by concern under `specs/`, global § numbering | Easier to review and update per area | Cross-file references to maintain |
+| D9a | Force-add `apps/src/tools/` despite the ignore rule | Imported code must be tracked | Ignore rule still bites new files (ISSUES #8) |
+
+## Open
+
+| ID | Question | Options |
+|---|---|---|
+| D9 | Should shipping auto-decrement stock? | Yes (simpler for owner) / No (explicit `adjust_stock`) |
+| D10 | First real backend | Shopify / WooCommerce / custom DB |
+| D11 | Cheaper model for the `analyst` subagent | Same model / smaller model |
+| D12 | Web confirmation UX | Approval card / typed "yes" |
