@@ -1,5 +1,8 @@
 """In-memory store backend + LangChain tools. Swap `_DB` for a real DB/API later."""
 from langchain_core.tools import tool
+from langgraph.types import interrupt
+
+from .audit import log_action
 
 _DB = {
     "products": {
@@ -19,6 +22,16 @@ _DB = {
     },
 }
 ORDER_STATUSES = {"pending", "shipped", "delivered", "cancelled"}
+PRICE_CHANGE_LIMIT = 0.20
+
+
+def _confirm(request: dict) -> bool:
+    """Hard confirmation gate: pause the graph until the owner approves.
+
+    Resume with Command(resume={"approve": True|False}). Tests patch this function.
+    """
+    decision = interrupt(request)
+    return bool(decision.get("approve")) if isinstance(decision, dict) else bool(decision)
 
 
 def _order_total(order: dict) -> float:
@@ -47,23 +60,45 @@ def low_stock_report() -> list[dict]:
 @tool
 def adjust_stock(product_id: str, delta: int) -> str:
     """Add (positive) or remove (negative) units of stock for a product."""
+    args = {"product_id": product_id, "delta": delta}
     p = _DB["products"].get(product_id)
     if not p:
-        return f"Unknown product {product_id}"
+        msg = f"Unknown product {product_id}"
+        log_action("adjust_stock", args, msg, "rejected")
+        return msg
     if p["stock"] + delta < 0:
-        return f"Rejected: stock would go negative (current {p['stock']})"
+        msg = f"Rejected: stock would go negative (current {p['stock']})"
+        log_action("adjust_stock", args, msg, "rejected", before=p["stock"])
+        return msg
+    before = p["stock"]
     p["stock"] += delta
-    return f"{p['name']} stock is now {p['stock']}"
+    msg = f"{p['name']} stock is now {p['stock']}"
+    log_action("adjust_stock", args, msg, "applied", before, p["stock"])
+    return msg
 
 
 @tool
 def set_price(product_id: str, new_price: float) -> str:
-    """Set a product price. Confirm with the owner first if the change exceeds 20%."""
+    """Set a product price. Changes above 20% pause for owner approval automatically."""
+    args = {"product_id": product_id, "new_price": new_price}
     p = _DB["products"].get(product_id)
     if not p or new_price <= 0:
-        return "Unknown product or invalid price"
-    old, p["price"] = p["price"], new_price
-    return f"{p['name']} price changed {old} -> {new_price}"
+        msg = "Unknown product or invalid price"
+        log_action("set_price", args, msg, "rejected")
+        return msg
+    old = p["price"]
+    approved_by = None
+    if abs(new_price - old) / old > PRICE_CHANGE_LIMIT:
+        if not _confirm({"action": "set_price", "product": p["name"], "old": old, "new": new_price,
+                         "reason": f"price change exceeds {PRICE_CHANGE_LIMIT:.0%}"}):
+            msg = "Cancelled by owner"
+            log_action("set_price", args, msg, "declined", before=old)
+            return msg
+        approved_by = "owner"
+    p["price"] = new_price
+    msg = f"{p['name']} price changed {old} -> {new_price}"
+    log_action("set_price", args, msg, "applied", old, new_price, approved_by)
+    return msg
 
 
 @tool
@@ -78,14 +113,29 @@ def list_orders(status: str = "") -> list[dict]:
 
 @tool
 def update_order_status(order_id: str, status: str) -> str:
-    """Change an order's status. Cancelling is destructive: confirm with the owner first."""
+    """Change an order's status. Cancelling pauses for owner approval automatically."""
+    args = {"order_id": order_id, "status": status}
     o = _DB["orders"].get(order_id)
     if not o:
-        return f"Unknown order {order_id}"
+        msg = f"Unknown order {order_id}"
+        log_action("update_order_status", args, msg, "rejected")
+        return msg
     if status not in ORDER_STATUSES:
-        return f"Invalid status; use one of {sorted(ORDER_STATUSES)}"
+        msg = f"Invalid status; use one of {sorted(ORDER_STATUSES)}"
+        log_action("update_order_status", args, msg, "rejected", before=o["status"])
+        return msg
+    before = o["status"]
+    approved_by = None
+    if status == "cancelled" and before != "cancelled":
+        if not _confirm({"action": "cancel_order", "order": order_id, "total": _order_total(o)}):
+            msg = "Cancelled by owner"
+            log_action("update_order_status", args, msg, "declined", before=before)
+            return msg
+        approved_by = "owner"
     o["status"] = status
-    return f"Order {order_id} is now {status}"
+    msg = f"Order {order_id} is now {status}"
+    log_action("update_order_status", args, msg, "applied", before, status, approved_by)
+    return msg
 
 
 @tool
