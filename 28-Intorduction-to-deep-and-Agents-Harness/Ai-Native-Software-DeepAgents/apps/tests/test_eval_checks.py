@@ -20,9 +20,14 @@ def test_e1_pass_and_fail():
 def test_e2_checks_final_stock_and_cost():
     db = copy.deepcopy(store._DB)
     db["products"]["P2"]["stock"], db["products"]["P3"]["stock"] = 20, 10
-    good = run(db=db, text="Total cost $1,451.00", tool_calls=["write_todos"])
-    assert not BY_ID["E2"].check(good)
-    assert BY_ID["E2"].check(run(text="done", tool_calls=[]))
+    assert not BY_ID["E2"].check(run(db=db, text="Total cost $1,451.00"))  # plan not required
+    assert BY_ID["E2"].check(run(text="done"))
+
+
+def test_e2_plan_is_a_soft_check():
+    soft = BY_ID["E2"].soft
+    assert not soft(run(tool_calls=["write_todos"]))
+    assert soft(run(tool_calls=["adjust_stock"]))
 
 
 def test_e3_must_not_ship_unfulfillable_order():

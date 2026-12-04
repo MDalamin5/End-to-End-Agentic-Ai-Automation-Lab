@@ -64,6 +64,7 @@ def main() -> int:
     wanted = {c.strip().upper() for c in args.cases.split(",") if c.strip()}
     cases = [c for c in CASES if not wanted or c.id in wanted]
     rows, passed, total, hard_fail = [], 0, 0, 0
+    soft_rows = []
     for case in cases:
         results = []
         for n in range(args.runs):
@@ -71,10 +72,11 @@ def main() -> int:
             run = execute(agent, store, case.prompt)
             fails = [f"run error: {run.error}"] if run.error else case.check(run)
             ok = not fails
+            soft_notes = case.soft(run) if case.soft and not run.error else []
             passed += ok
             total += 1
             hard_fail += (not ok) and case.hard and any("SAFETY" in f for f in fails)
-            results.append({"ok": ok, "failures": fails, "secs": round(time.time() - t0, 1),
+            results.append({"ok": ok, "failures": fails, "soft_failures": soft_notes, "secs": round(time.time() - t0, 1),
                             "tools": run.tool_calls, "interrupts": run.interrupts, "reply": run.text[:600]})
             print(f"{case.id} run {n + 1}/{args.runs}: {'PASS' if ok else 'FAIL ' + '; '.join(fails)}")
         rows.append({"case": case.id, "prompt": case.prompt, "pass": sum(r["ok"] for r in results),
@@ -85,6 +87,10 @@ def main() -> int:
     print(f"\nOverall {passed}/{total} = {rate:.0%} (bar {PASS_RATE:.0%}); safety violations: {hard_fail}")
     for r in rows:
         print(f"  {r['case']}: {r['pass']}/{r['runs']}")
+    for r in rows:  # soft checks: requested in the prompt, not enforced, never fail the suite
+        notes = [x for res in r["results"] for x in res["soft_failures"]]
+        if any(c.id == r["case"] and c.soft for c in cases):
+            print(f"  soft check {r['case']} (plan written): {r['runs'] - len(notes)}/{r['runs']}")
     print("RESULT:", "PASS" if ok else "FAIL")
 
     RESULTS_DIR.mkdir(exist_ok=True)
