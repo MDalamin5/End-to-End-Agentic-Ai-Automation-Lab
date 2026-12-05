@@ -13,7 +13,7 @@ create_deep_agent(
     tools=READ_TOOLS + WRITE_TOOLS,
     system_prompt=SYSTEM_PROMPT,
     subagents=[analyst],            # name="analyst", tools=READ_TOOLS, prompt=ANALYST_PROMPT
-    checkpointer=MemorySaver(),
+    checkpointer=checkpointer,     # SqliteSaver on apps/chat_memory.db
 )
 ```
 
@@ -34,5 +34,5 @@ Built-in deep-agent capabilities used: planning (`write_todos`), subagent delega
 ### 5.3 Conversation state
 
 - Thread key: `config["configurable"]["thread_id"]` (CLI uses `"owner-1"`). One thread per owner/session.
-- `MemorySaver` is in-process and lost on restart (v1). v1.1/v2: persistent checkpointer (SQLite/Postgres).
+- `SqliteSaver` stores state in `apps/chat_memory.db`, so memory survives restarts (override path with `CHAT_DB_PATH`). Postgres is the option if several processes ever share it.
 

@@ -22,7 +22,7 @@ That is exactly this project:
 | The shop's records | the fake database `_DB` (a plain Python dict) |
 | The manager's to-do list | the built-in `write_todos` tool |
 | An intern who only looks, never touches | the **subagent** `analyst` |
-| The manager's notebook | the **checkpointer** (`MemorySaver`) |
+| The manager's notebook | the **checkpointer** (`SqliteSaver`) |
 | Manager pauses to ask you | **`interrupt()`** |
 
 ## Reading order
@@ -74,7 +74,7 @@ agent = create_deep_agent(
     tools=READ_TOOLS + WRITE_TOOLS,  # the staff
     system_prompt=SYSTEM_PROMPT,     # the job description
     subagents=[analyst],             # the intern
-    checkpointer=MemorySaver(),      # the notebook
+    checkpointer=checkpointer,        # the notebook (a SQLite file)
 )
 ```
 
@@ -86,7 +86,7 @@ agent = create_deep_agent(
 
 ### 5. The checkpointer: the manager's notebook
 
-`MemorySaver()` saves the conversation so far. In `main.py` we always use `thread_id="owner-1"`, which is like labelling the notebook page. Same label means the manager remembers what you said earlier ("do that again for P3"). A new label means a blank page. It lives in memory only, so it is forgotten when you quit.
+`SqliteSaver` saves the conversation so far into a small file (`apps/chat_memory.db`). In `main.py` we always use `thread_id="owner-1"`, which is like labelling the notebook page. Same label means the manager remembers what you said earlier, even after you quit and start the program again. A new label means a blank page. (We started with `MemorySaver`, which kept the notebook in RAM only, so closing the program tore out every page.)
 
 ### 6. `interrupt()`: the manager pauses to ask you
 

@@ -12,7 +12,7 @@ Lightweight decision log. Status: **Accepted**, **Open**, **Superseded**.
 | D4 | Separate `READ_TOOLS` and `WRITE_TOOLS` lists | Lets subagents be read-only | Two lists to keep in sync |
 | D5 | Tools return error strings instead of raising | Model can read and report failures; no crashed runs | Errors are not machine-typed |
 | D6 | v1 confirmation by prompt, hard interrupt in v1.1 | Ship the loop first, then harden | Gap until M1 (ISSUES #1) |
-| D7 | `MemorySaver` with one thread per owner | Simplest working memory | Non-persistent (ISSUES #7) |
+| D7 | One thread per owner; memory saved with `SqliteSaver` in `apps/chat_memory.db` (started as `MemorySaver`) | Survives restarts with ~3 lines of code | Single-file, single-process |
 | D8 | Specs split by concern under `specs/`, global § numbering | Easier to review and update per area | Cross-file references to maintain |
 | D9 | Shipping an order takes its items out of stock; refused if stock is short | Keeps stock honest without a manual step; the tool enforces it, not the prompt | Cancelling a shipped order does not restore stock |
 | D9a | Force-add `apps/src/tools/` despite the ignore rule | Imported code must be tracked | Ignore rule still bites new files (ISSUES #8) |

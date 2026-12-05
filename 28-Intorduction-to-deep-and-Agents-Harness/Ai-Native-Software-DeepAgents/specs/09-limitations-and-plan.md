@@ -7,7 +7,6 @@ _Part of the [spec index](./README.md). Requirement IDs refer to the [PRD](../PR
 - Order totals use current product prices, not price at purchase; a later `set_price` changes historical totals. Fix in v2 by snapshotting unit price on the order line.
 - No concurrency control; the in-memory store is single-process.
 - Shipping decrements stock (decided, see DECISIONS D9), but cancelling an already shipped order does not put stock back.
-- `MemorySaver` memory is non-persistent.
 - Confirmation is prompt-enforced until §7.2 ships.
 
 ## 11. Delivery Plan

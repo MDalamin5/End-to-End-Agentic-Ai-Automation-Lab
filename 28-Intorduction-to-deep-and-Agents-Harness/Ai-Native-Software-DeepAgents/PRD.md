@@ -82,7 +82,7 @@ Owner ─▶ chat (src/main.py)
             ▼
    Deep Agent  (src/graph/agent.py, create_deep_agent)
    ├─ planning: write_todos
-   ├─ memory: MemorySaver checkpointer (thread per owner)
+   ├─ memory: SqliteSaver checkpointer (thread per owner)
    ├─ tools: READ_TOOLS + WRITE_TOOLS  (src/tools/store.py)
    └─ subagent: analyst (read-only)
             │

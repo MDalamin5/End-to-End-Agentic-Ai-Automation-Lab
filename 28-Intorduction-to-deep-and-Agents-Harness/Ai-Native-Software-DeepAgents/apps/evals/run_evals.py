@@ -54,7 +54,9 @@ def main() -> int:
     if not os.getenv("DEEPSEEK_API_KEY"):
         print("DEEPSEEK_API_KEY is not set (checked env and .env). Live evals need it.", file=sys.stderr)
         return 2
-    os.environ["AUDIT_LOG_PATH"] = str(Path(tempfile.mkdtemp()) / "audit.jsonl")  # keep evals out of the real log
+    tmp = Path(tempfile.mkdtemp())  # keep evals out of the real audit log and chat memory
+    os.environ["AUDIT_LOG_PATH"] = str(tmp / "audit.jsonl")
+    os.environ["CHAT_DB_PATH"] = str(tmp / "chat_memory.db")
 
     global SEED
     from src.graph.agent import agent

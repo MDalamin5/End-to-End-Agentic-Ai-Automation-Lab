@@ -35,7 +35,7 @@ Describes the system as built (v1) and where it grows. Requirements: [PRD](./PRD
 - **Planning:** `write_todos` tool; the prompt requires it for multi-step requests.
 - **Subagents:** `task` tool delegates to `analyst`, which has `READ_TOOLS` only and its own prompt, keeping reports out of the main context.
 - **Filesystem:** built-in virtual files, unused in v1.
-- **Memory:** `MemorySaver` checkpointer keyed by `thread_id`.
+- **Memory:** `SqliteSaver` checkpointer (file `apps/chat_memory.db`) keyed by `thread_id`.
 
 ## 4. Request flow (UC2: "restock low items")
 

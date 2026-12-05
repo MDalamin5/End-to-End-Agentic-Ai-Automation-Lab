@@ -10,7 +10,7 @@ Known problems and gaps. Severity: **H** breaks a PRD goal, **M** limits correct
 | ~~4~~ | M | No audit log of write actions (FR8) | Append-only JSONL per specs/06 §7.3 | M1 ✅ **Fixed: `tools/audit.py` writes `apps/audit.jsonl`** |
 | 5 | M | Order totals use current price, so a price change rewrites history | Snapshot unit price on the order line | M2 |
 | ~~6~~ | M | Shipping does not decrement stock | Decide policy, then implement | M1 | **Fixed: shipping takes items out of stock** |
-| 7 | M | `MemorySaver` loses memory on restart | Persistent checkpointer | M2 |
+| ~~7~~ | M | `MemorySaver` loses memory on restart | Persistent checkpointer | M2 | **Fixed: `SqliteSaver`, file `apps/chat_memory.db`** |
 | ~~8~~ | M | Repo `.gitignore` line 177 `tools/` ignores `apps/src/tools/`; new files there need `git add -f` | Add `!**/apps/src/tools/` exception | now ✅ **Fixed: `.gitignore` exception added** |
 | ~~9~~ | M | `main.py` has no error handling; a model/API error ends the session | Catch, print, continue | M1 ✅ **Fixed: `main.py` catches errors and keeps the session** |
 | ~~10~~ | L | `prompts/__inti__.py` is misnamed | Rename to `__init__.py` | now | **Fixed** |
