@@ -8,7 +8,7 @@ Lightweight decision log. Status: **Accepted**, **Open**, **Superseded**.
 |---|---|---|---|
 | D1 | Build on `deepagents.create_deep_agent` | Gives planning, subagents and context management out of the box; matches the course module | Tied to the library's conventions |
 | D2 | DeepSeek via `langchain_deepseek`, model name from `DEEPSEEK_MODEL` | Consistent with earlier modules; cheap | Provider-specific; model id needs verifying |
-| D3 | In-memory `_DB` behind stable tool signatures | Fast to build and test; real backend later changes one file | No persistence, no concurrency |
+| D3 | Store data behind stable tool signatures (first a dict, now a SQLite file via `tools/db.py`) | The backend was swapped without touching the agent, prompts or CLI | SQLite is single-machine; a real storefront API is still future work |
 | D4 | Separate `READ_TOOLS` and `WRITE_TOOLS` lists | Lets subagents be read-only | Two lists to keep in sync |
 | D5 | Tools return error strings instead of raising | Model can read and report failures; no crashed runs | Errors are not machine-typed |
 | D6 | v1 confirmation by prompt, hard interrupt in v1.1 | Ship the loop first, then harden | Gap until M1 (ISSUES #1) |

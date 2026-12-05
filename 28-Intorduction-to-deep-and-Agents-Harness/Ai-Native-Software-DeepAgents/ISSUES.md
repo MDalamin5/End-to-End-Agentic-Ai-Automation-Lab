@@ -15,4 +15,4 @@ Known problems and gaps. Severity: **H** breaks a PRD goal, **M** limits correct
 | ~~9~~ | M | `main.py` has no error handling; a model/API error ends the session | Catch, print, continue | M1 ✅ **Fixed: `main.py` catches errors and keeps the session** |
 | ~~10~~ | L | `prompts/__inti__.py` is misnamed | Rename to `__init__.py` | now | **Fixed** |
 | 11 | L | `nodes/` and `storefront/` are empty placeholders | Fill in M1/M2 | M1/M2 |
-| 12 | L | Mock data only; no real catalog | Real backend adapter | M2 |
+| 12 | L | Data is sample data in SQLite, not a real catalog | Real storefront adapter | M2 |

@@ -19,7 +19,7 @@ That is exactly this project:
 | The manager's brain | the **language model** (`model.py`) |
 | The manager's instructions | the **system prompt** (`prompts/systemPrompt.py`) |
 | The staff's hands | the **tools** (`tools/store.py`) |
-| The shop's records | the fake database `_DB` (a plain Python dict) |
+| The shop's records | a small SQLite database file (`tools/db.py`) |
 | The manager's to-do list | the built-in `write_todos` tool |
 | An intern who only looks, never touches | the **subagent** `analyst` |
 | The manager's notebook | the **checkpointer** (`SqliteSaver`) |
@@ -44,7 +44,7 @@ Two things to notice:
 - **`@tool`** turns the function into something the model can see and call.
 - **The docstring is the instruction manual.** The model reads it to decide *when* and *how* to use the tool. A bad docstring means a confused manager.
 
-The data is a plain dict (`_DB`). Here, "the shop's records" is just products, customers and orders. Later you could swap it for a real database and nothing else changes, because the agent only knows the tool names.
+The shop's records live in a small SQLite database file (`tools/db.py`), like a filing cabinet with four drawers: products, customers, orders and order items. The tools are the only staff who open it. We started with a plain Python dict and swapped it for SQLite **without touching the agent, prompt or CLI**, because the agent only knows the tool names. That is why tool signatures are the "seam". One more thing to notice: shipping an order changes the order status and the stock in a single database transaction, so either both happen or neither does.
 
 Tools are split into two lists: `READ_TOOLS` (look only) and `WRITE_TOOLS` (change things). That split exists so we can hand the intern only the read tools.
 

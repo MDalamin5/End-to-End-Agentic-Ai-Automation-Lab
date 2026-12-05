@@ -13,7 +13,7 @@ Describes the system as built (v1) and where it grows. Requirements: [PRD](./PRD
                                    chat model│         │tool calls
                                              ▼         ▼
                                       DeepSeek API   Store tools ──▶ Store backend
-                                                                     (in-memory → DB/API)
+                                                                     (SQLite → real API)
 ```
 
 ## 2. Components
@@ -24,7 +24,7 @@ Describes the system as built (v1) and where it grows. Requirements: [PRD](./PRD
 | Agent graph | `graph/agent.py` | `create_deep_agent(...)` with tools, subagent, checkpointer |
 | Prompts | `prompts/systemPrompt.py` | Main operator prompt and analyst prompt |
 | Model | `model.py` | `ChatDeepSeek`, env-configurable |
-| Tools | `tools/store.py` | 5 read + 3 write tools over `_DB` |
+| Tools | `tools/store.py` | 5 read + 3 write tools over the SQLite database (`tools/db.py`) |
 | Custom nodes | `nodes/` | Empty; reserved for confirmation gate (v1.1) |
 | Storefront UI/backend | `../storefront/` | Empty; v2 |
 
@@ -49,7 +49,7 @@ For destructive requests (UC5/UC6) step 4 is preceded by a confirmation turn. v1
 
 ## 5. Boundaries and seams
 
-- **Tool signatures are the backend seam.** Swapping `_DB` for a real API changes only `tools/store.py`; agent, prompts and CLI stay untouched.
+- **Tool signatures are the backend seam.** Moving from a dict to SQLite changed only `tools/store.py` and `tools/db.py`; agent, prompts and CLI stayed untouched. A real storefront API would be the same story.
 - **Read/write split** is the permission seam: any agent or subagent gets the access level by which list it receives.
 - **Interface seam:** anything that can call `agent.invoke`/stream with a `thread_id` is a valid front end.
 

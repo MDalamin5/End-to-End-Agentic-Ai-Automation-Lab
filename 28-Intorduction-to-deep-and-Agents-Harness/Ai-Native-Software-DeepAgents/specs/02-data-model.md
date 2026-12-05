@@ -4,7 +4,7 @@ _Part of the [spec index](./README.md). Requirement IDs refer to the [PRD](../PR
 
 ## 3. Data Model **[v1 built]**
 
-All state lives in `_DB` (dict). IDs are opaque strings.
+All state lives in a SQLite file (`apps/store.db`) with tables `products`, `customers`, `orders`, `order_items`. IDs are opaque strings.
 
 ```
 Product  { id: "P#",  name: str, price: float > 0, stock: int >= 0, reorder_at: int >= 0 }

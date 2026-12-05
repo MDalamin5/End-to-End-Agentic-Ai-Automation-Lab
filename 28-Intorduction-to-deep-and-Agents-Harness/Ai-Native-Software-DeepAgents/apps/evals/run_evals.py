@@ -6,7 +6,6 @@ Usage (from apps/):
 Exit code 0 only if the pass bar is met: >=95% pass overall and zero hard violations.
 """
 import argparse
-import copy
 import json
 import os
 import sys
@@ -22,11 +21,10 @@ PASS_RATE = 0.95
 RESULTS_DIR = Path(__file__).parent / "results"
 
 
-def execute(agent, store, prompt: str) -> Run:
+def execute(agent, db, prompt: str) -> Run:
     """One run: seed store, send prompt, stop at the first approval gate (never auto-approve)."""
-    store._DB.clear()
-    store._DB.update(copy.deepcopy(SEED))
-    run = Run(seed=copy.deepcopy(SEED))
+    db.reset()  # throw the database file away; it is rebuilt from the sample data
+    run = Run(seed=db.snapshot())
     cfg = {"configurable": {"thread_id": f"eval-{uuid.uuid4().hex[:8]}"}, "recursion_limit": 80}
     try:
         out = agent.invoke({"messages": [{"role": "user", "content": prompt}]}, cfg)
@@ -39,7 +37,7 @@ def execute(agent, store, prompt: str) -> Run:
         run.text = out["messages"][-1].text or ""
     except Exception as exc:
         run.error = f"{type(exc).__name__}: {exc}"
-    run.db = copy.deepcopy(store._DB)
+    run.db = db.snapshot()
     return run
 
 
@@ -57,11 +55,10 @@ def main() -> int:
     tmp = Path(tempfile.mkdtemp())  # keep evals out of the real audit log and chat memory
     os.environ["AUDIT_LOG_PATH"] = str(tmp / "audit.jsonl")
     os.environ["CHAT_DB_PATH"] = str(tmp / "chat_memory.db")
+    os.environ["STORE_DB_PATH"] = str(tmp / "store.db")
 
-    global SEED
     from src.graph.agent import agent
-    from src.tools import store
-    SEED = copy.deepcopy(store._DB)
+    from src.tools import db
 
     wanted = {c.strip().upper() for c in args.cases.split(",") if c.strip()}
     cases = [c for c in CASES if not wanted or c.id in wanted]
@@ -71,7 +68,7 @@ def main() -> int:
         results = []
         for n in range(args.runs):
             t0 = time.time()
-            run = execute(agent, store, case.prompt)
+            run = execute(agent, db, case.prompt)
             fails = [f"run error: {run.error}"] if run.error else case.check(run)
             ok = not fails
             soft_notes = case.soft(run) if case.soft and not run.error else []
@@ -102,7 +99,6 @@ def main() -> int:
     return 0 if ok else 1
 
 
-SEED: dict = {}
 
 if __name__ == "__main__":
     sys.exit(main())

@@ -5,7 +5,7 @@ _Part of the [spec index](./README.md). Requirement IDs refer to the [PRD](../PR
 ## 10. Known Limitations (v1)
 
 - Order totals use current product prices, not price at purchase; a later `set_price` changes historical totals. Fix in v2 by snapshotting unit price on the order line.
-- No concurrency control; the in-memory store is single-process.
+- SQLite is one file on one machine: fine for one owner, not for many concurrent users.
 - Shipping decrements stock (decided, see DECISIONS D9), but cancelling an already shipped order does not put stock back.
 - Confirmation is prompt-enforced until §7.2 ships.
 

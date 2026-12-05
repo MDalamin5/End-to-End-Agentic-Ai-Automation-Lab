@@ -1,3 +1,4 @@
 audit.jsonl
 evals/results/
 chat_memory.db*
+store.db*

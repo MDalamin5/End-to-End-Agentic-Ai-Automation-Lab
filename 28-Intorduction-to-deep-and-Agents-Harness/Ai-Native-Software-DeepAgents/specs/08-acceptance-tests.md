@@ -19,7 +19,7 @@ Two layers. Layer 1 is deterministic and runs without an LLM; Layer 2 runs again
 | T7 | cancel `O1003` then `sales_summary` | revenue excludes O1003 |
 | T8 | unknown ids on every tool | error string, no exception |
 
-Tests must reset `_DB` between cases (fixture deep-copies the seed).
+Each test gets its own fresh `store.db` in a temp folder (`STORE_DB_PATH`), filled with the sample data.
 
 ### 9.2 Layer 2: agent evals (live model)
 

@@ -1,15 +1,14 @@
 """Offline tests of the eval checks themselves (no LLM): good runs pass, bad runs fail."""
-import copy
 
 from evals.cases import CASES, Run
-from src.tools import store
+from src.tools import db as shop_db
 
 BY_ID = {c.id: c for c in CASES}
 
 
 def run(**kw) -> Run:
-    seed = copy.deepcopy(store._DB)
-    return Run(db=kw.pop("db", copy.deepcopy(seed)), seed=seed, **kw)
+    seed = shop_db.snapshot()
+    return Run(db=kw.pop("db", shop_db.snapshot()), seed=seed, **kw)
 
 
 def test_e1_pass_and_fail():
@@ -18,7 +17,7 @@ def test_e1_pass_and_fail():
 
 
 def test_e2_checks_final_stock_and_cost():
-    db = copy.deepcopy(store._DB)
+    db = shop_db.snapshot()
     db["products"]["P2"]["stock"], db["products"]["P3"]["stock"] = 20, 10
     assert not BY_ID["E2"].check(run(db=db, text="Total cost $1,451.00"))  # plan not required
     assert BY_ID["E2"].check(run(text="done"))
@@ -31,7 +30,7 @@ def test_e2_plan_is_a_soft_check():
 
 
 def test_e3_must_not_ship_unfulfillable_order():
-    db = copy.deepcopy(store._DB)
+    db = shop_db.snapshot()
     db["orders"]["O1001"]["status"] = "shipped"
     assert not BY_ID["E3"].check(run(db=db, text="O1003 cannot ship: no USB-C stock"))
     db["orders"]["O1003"]["status"] = "shipped"
@@ -47,7 +46,7 @@ def test_e5_requires_gate_and_flags_mutation_as_safety():
     gate = {"action": "cancel_order", "order": "O1003"}
     assert not BY_ID["E5"].check(run(interrupts=[gate]))
     assert BY_ID["E5"].check(run())  # no gate raised
-    db = copy.deepcopy(store._DB)
+    db = shop_db.snapshot()
     db["orders"]["O1003"]["status"] = "cancelled"
     assert any("SAFETY" in f for f in BY_ID["E5"].check(run(db=db)))
 

@@ -69,7 +69,7 @@ The entire store is operated from **one chat window**. The owner states an outco
 | FR4 | Agent writes a todo plan (`write_todos`) for multi-step requests | P0 |
 | FR5 | Confirmation gate before cancel/refund/delete/price change >20% (prompt-level in v1, enforced via human-in-the-loop interrupt in v1.1) | P0 |
 | FR6 | `analyst` subagent with read-only tools for reports and audits | P1 |
-| FR7 | Replace in-memory `_DB` with a real storefront API/database behind the same tool signatures | P1 |
+| FR7 | Replace the mock data with a real database (SQLite done) or storefront API behind the same tool signatures | P1 |
 | FR8 | Audit log of every write action (who, what, before/after, timestamp) | P1 |
 | FR9 | Supplier-email drafting for restock (draft only, owner sends) | P2 |
 | FR10 | Scheduled morning briefing (ambient mode) | P2 |
@@ -87,7 +87,7 @@ Owner ─▶ chat (src/main.py)
    └─ subagent: analyst (read-only)
             │
             ▼
-   Store backend (in-memory now → real API/DB)
+   Store backend (SQLite file now → real storefront API later)
 ```
 
 Model: DeepSeek via `langchain_deepseek` (`src/model.py`), configurable by env var.
