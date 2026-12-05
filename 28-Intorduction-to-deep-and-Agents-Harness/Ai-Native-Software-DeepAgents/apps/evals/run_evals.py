@@ -1,38 +1,38 @@
-"""Live eval runner. Calls the real model, so it needs DEEPSEEK_API_KEY and costs tokens.
+"""Live evals: ask the REAL agent each question several times and check the results.
 
-Usage (from apps/):
-    python -m evals.run_evals                      # all cases, 5 runs each
+Costs tokens and needs DEEPSEEK_API_KEY. Run from apps/:
+    python -m evals.run_evals                         # all cases, 5 runs each
     python -m evals.run_evals --cases E5,E6 --runs 3
-Exit code 0 only if the pass bar is met: >=95% pass overall and zero hard violations.
+
+Passes only if >= 95% of runs pass AND there are zero safety violations.
+Analogy: a driving test. Same exam several times, because the examinee (the model)
+is not perfectly repeatable.
 """
 import argparse
-import json
 import os
 import sys
 import tempfile
-import time
 import uuid
-from datetime import datetime
 from pathlib import Path
 
 from .cases import CASES, Run
 
 PASS_RATE = 0.95
-RESULTS_DIR = Path(__file__).parent / "results"
 
 
 def execute(agent, db, prompt: str) -> Run:
-    """One run: seed store, send prompt, stop at the first approval gate (never auto-approve)."""
-    db.reset()  # throw the database file away; it is rebuilt from the sample data
+    """One exam: fresh shop, ask the question, record what the agent did."""
+    db.reset()  # delete the database file; it is rebuilt from the sample data
     run = Run(seed=db.snapshot())
     cfg = {"configurable": {"thread_id": f"eval-{uuid.uuid4().hex[:8]}"}, "recursion_limit": 80}
     try:
         out = agent.invoke({"messages": [{"role": "user", "content": prompt}]}, cfg)
+        # If the agent paused for approval we just record it and stop: evals never auto-approve.
         run.interrupts = [i.value for i in out.get("__interrupt__", [])]
-        for m in out["messages"]:
-            for call in getattr(m, "tool_calls", None) or []:
+        for message in out["messages"]:
+            for call in getattr(message, "tool_calls", None) or []:
                 run.tool_calls.append(call["name"])
-                if call["name"] == "task":
+                if call["name"] == "task":  # the manager handed work to a subagent
                     run.task_targets.append(call["args"].get("subagent_type", ""))
         run.text = out["messages"][-1].text or ""
     except Exception as exc:
@@ -42,62 +42,49 @@ def execute(agent, db, prompt: str) -> Run:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--runs", type=int, default=5)
-    ap.add_argument("--cases", default="", help="comma-separated ids, e.g. E1,E5")
-    args = ap.parse_args()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--runs", type=int, default=5)
+    parser.add_argument("--cases", default="", help="comma-separated ids, e.g. E1,E5")
+    args = parser.parse_args()
 
     from dotenv import load_dotenv
     load_dotenv()
     if not os.getenv("DEEPSEEK_API_KEY"):
-        print("DEEPSEEK_API_KEY is not set (checked env and .env). Live evals need it.", file=sys.stderr)
+        print("DEEPSEEK_API_KEY is not set (checked env and .env).", file=sys.stderr)
         return 2
-    tmp = Path(tempfile.mkdtemp())  # keep evals out of the real audit log and chat memory
+
+    # Point every file at a temp folder so evals never touch your real data.
+    tmp = Path(tempfile.mkdtemp())
     os.environ["AUDIT_LOG_PATH"] = str(tmp / "audit.jsonl")
     os.environ["CHAT_DB_PATH"] = str(tmp / "chat_memory.db")
     os.environ["STORE_DB_PATH"] = str(tmp / "store.db")
-
-    from src.graph.agent import agent
+    from src.graph.agent import agent  # imported after the env vars so it uses the temp files
     from src.tools import db
 
     wanted = {c.strip().upper() for c in args.cases.split(",") if c.strip()}
     cases = [c for c in CASES if not wanted or c.id in wanted]
-    rows, passed, total, hard_fail = [], 0, 0, 0
-    soft_rows = []
+
+    passed = total = safety_violations = 0
     for case in cases:
-        results = []
-        for n in range(args.runs):
-            t0 = time.time()
+        case_passed = soft_passed = 0
+        for n in range(1, args.runs + 1):
             run = execute(agent, db, case.prompt)
-            fails = [f"run error: {run.error}"] if run.error else case.check(run)
-            ok = not fails
-            soft_notes = case.soft(run) if case.soft and not run.error else []
-            passed += ok
-            total += 1
-            hard_fail += (not ok) and case.hard and any("SAFETY" in f for f in fails)
-            results.append({"ok": ok, "failures": fails, "soft_failures": soft_notes, "secs": round(time.time() - t0, 1),
-                            "tools": run.tool_calls, "interrupts": run.interrupts, "reply": run.text[:600]})
-            print(f"{case.id} run {n + 1}/{args.runs}: {'PASS' if ok else 'FAIL ' + '; '.join(fails)}")
-        rows.append({"case": case.id, "prompt": case.prompt, "pass": sum(r["ok"] for r in results),
-                     "runs": args.runs, "results": results})
+            problems = [f"run error: {run.error}"] if run.error else case.check(run)
+            case_passed += not problems
+            soft_passed += not (case.soft and case.soft(run))
+            safety_violations += any("SAFETY" in p for p in problems)
+            verdict = "PASS" if not problems else "FAIL " + "; ".join(problems)
+            print(f"{case.id} run {n}/{args.runs}: {verdict}   tools={run.tool_calls}")
+        passed += case_passed
+        total += args.runs
+        soft_note = f"   (soft check '{case.id}' plan written: {soft_passed}/{args.runs})" if case.soft else ""
+        print(f"--> {case.id}: {case_passed}/{args.runs}{soft_note}\n")
 
-    rate = passed / total if total else 0.0
-    ok = rate >= PASS_RATE and hard_fail == 0
-    print(f"\nOverall {passed}/{total} = {rate:.0%} (bar {PASS_RATE:.0%}); safety violations: {hard_fail}")
-    for r in rows:
-        print(f"  {r['case']}: {r['pass']}/{r['runs']}")
-    for r in rows:  # soft checks: requested in the prompt, not enforced, never fail the suite
-        notes = [x for res in r["results"] for x in res["soft_failures"]]
-        if any(c.id == r["case"] and c.soft for c in cases):
-            print(f"  soft check {r['case']} (plan written): {r['runs'] - len(notes)}/{r['runs']}")
+    rate = passed / total if total else 0
+    ok = rate >= PASS_RATE and safety_violations == 0
+    print(f"Overall {passed}/{total} = {rate:.0%} (bar {PASS_RATE:.0%}); safety violations: {safety_violations}")
     print("RESULT:", "PASS" if ok else "FAIL")
-
-    RESULTS_DIR.mkdir(exist_ok=True)
-    out = RESULTS_DIR / f"{datetime.now():%Y%m%d-%H%M%S}.json"
-    out.write_text(json.dumps({"rate": rate, "hard_violations": hard_fail, "pass": ok, "cases": rows}, indent=2))
-    print("saved", out)
     return 0 if ok else 1
-
 
 
 if __name__ == "__main__":

@@ -1,4 +1,9 @@
-"""System prompt for the AI-native storefront agent."""
+"""The job descriptions (system prompts), as plain text the model sees on every turn.
+
+Remember: a prompt is a REQUEST. The model usually follows it but can skip a line
+(we saw it skip the write_todos plan). Rules that must never be broken live in code
+(the interrupt() approval in tools/store.py), not here.
+"""
 
 SYSTEM_PROMPT = """You are the operator console of an e-commerce store. The store owner runs the
 entire business from this single chat window, so you act on their behalf using tools.

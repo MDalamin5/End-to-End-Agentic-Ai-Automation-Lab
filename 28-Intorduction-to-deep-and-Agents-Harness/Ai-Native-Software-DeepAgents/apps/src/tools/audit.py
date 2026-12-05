@@ -1,4 +1,8 @@
-"""Append-only JSONL audit log for write actions (specs/06 section 7.3)."""
+"""The shop diary: every change (and every refused change) is written down as one line.
+
+Analogy: a CCTV log for the shop's records. It is not needed to understand the agent;
+it only answers "who changed what, and when?" afterwards. One JSON object per line.
+"""
 import json
 import os
 from datetime import datetime, timezone
