@@ -14,13 +14,13 @@ Lightweight decision log. Status: **Accepted**, **Open**, **Superseded**.
 | D6 | v1 confirmation by prompt, hard interrupt in v1.1 | Ship the loop first, then harden | Gap until M1 (ISSUES #1) |
 | D7 | `MemorySaver` with one thread per owner | Simplest working memory | Non-persistent (ISSUES #7) |
 | D8 | Specs split by concern under `specs/`, global § numbering | Easier to review and update per area | Cross-file references to maintain |
+| D9 | Shipping an order takes its items out of stock; refused if stock is short | Keeps stock honest without a manual step; the tool enforces it, not the prompt | Cancelling a shipped order does not restore stock |
 | D9a | Force-add `apps/src/tools/` despite the ignore rule | Imported code must be tracked | Ignore rule still bites new files (ISSUES #8) |
 
 ## Open
 
 | ID | Question | Options |
 |---|---|---|
-| D9 | Should shipping auto-decrement stock? | Yes (simpler for owner) / No (explicit `adjust_stock`) |
 | D10 | First real backend | Shopify / WooCommerce / custom DB |
 | D11 | Cheaper model for the `analyst` subagent | Same model / smaller model |
 | D12 | Web confirmation UX | Approval card / typed "yes" |

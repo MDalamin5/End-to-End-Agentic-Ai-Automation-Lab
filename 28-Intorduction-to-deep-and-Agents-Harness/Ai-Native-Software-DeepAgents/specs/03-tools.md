@@ -22,7 +22,7 @@ All tools are LangChain `@tool` functions. They **never raise on bad input**; th
 |---|---|---|---|
 | `adjust_stock` | `product_id: str, delta: int` | `"<name> stock is now <n>"` | unknown product; result would be `< 0` |
 | `set_price` | `product_id: str, new_price: float` | `"<name> price changed <old> -> <new>"` | unknown product; `new_price <= 0` |
-| `update_order_status` | `order_id: str, status: str` | `"Order <id> is now <status>"` | unknown order; status not in the allowed set |
+| `update_order_status` | `order_id: str, status: str` | `"Order <id> is now <status>"`. The first move from `pending` to `shipped`/`delivered` also subtracts each item's quantity from stock | unknown order; status not in the allowed set; shipping/delivering a pending order when stock is short |
 
 ### 4.3 Tool design rules
 

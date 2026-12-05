@@ -113,7 +113,8 @@ def list_orders(status: str = "") -> list[dict]:
 
 @tool
 def update_order_status(order_id: str, status: str) -> str:
-    """Change an order's status. Cancelling pauses for owner approval automatically."""
+    """Change an order's status. Shipping takes the items out of stock (refused if there is
+    not enough). Cancelling pauses for owner approval automatically."""
     args = {"order_id": order_id, "status": status}
     o = _DB["orders"].get(order_id)
     if not o:
@@ -132,6 +133,16 @@ def update_order_status(order_id: str, status: str) -> str:
             log_action("update_order_status", args, msg, "declined", before=before)
             return msg
         approved_by = "owner"
+    # Business rule: the first time an order leaves "pending" for shipped/delivered,
+    # the goods physically leave the shelf, so stock goes down.
+    if before == "pending" and status in {"shipped", "delivered"}:
+        short = [pid for pid, qty in o["items"].items() if _DB["products"][pid]["stock"] < qty]
+        if short:
+            msg = f"Rejected: not enough stock to ship {order_id} (short on {', '.join(short)})"
+            log_action("update_order_status", args, msg, "rejected", before=before)
+            return msg
+        for pid, qty in o["items"].items():
+            _DB["products"][pid]["stock"] -= qty
     o["status"] = status
     msg = f"Order {order_id} is now {status}"
     log_action("update_order_status", args, msg, "applied", before, status, approved_by)

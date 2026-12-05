@@ -50,3 +50,22 @@ def test_t8_unknown_ids_return_error_strings():
         s.get_customer.invoke({"customer_id": "X"}),
     ]
     assert all(isinstance(r, str) and "Unknown" in r for r in results)
+
+
+def test_shipping_takes_items_out_of_stock(fresh_db):
+    s.update_order_status.invoke({"order_id": "O1001", "status": "shipped"})  # P1 x2, P4 x1
+    assert fresh_db["products"]["P1"]["stock"] == 40
+    assert fresh_db["products"]["P4"]["stock"] == 11
+
+
+def test_shipping_refused_when_stock_is_short(fresh_db):
+    out = s.update_order_status.invoke({"order_id": "O1003", "status": "shipped"})  # P3 stock is 0
+    assert out.startswith("Rejected") and "P3" in out
+    assert fresh_db["orders"]["O1003"]["status"] == "pending"
+    assert fresh_db["products"]["P3"]["stock"] == 0
+
+
+def test_stock_is_not_taken_twice(fresh_db):
+    s.update_order_status.invoke({"order_id": "O1001", "status": "shipped"})
+    s.update_order_status.invoke({"order_id": "O1001", "status": "delivered"})
+    assert fresh_db["products"]["P1"]["stock"] == 40  # still only the first shipment

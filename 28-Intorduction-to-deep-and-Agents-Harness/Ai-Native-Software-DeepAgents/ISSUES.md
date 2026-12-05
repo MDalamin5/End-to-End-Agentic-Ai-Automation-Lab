@@ -9,10 +9,10 @@ Known problems and gaps. Severity: **H** breaks a PRD goal, **M** limits correct
 | 3 | H | Live agent verified once (E1 passed, `deepseek-flash` model id works); full E1–E7 x5 run done: 100% on outcomes, 0 safety violations; agent often skips the `write_todos` plan (soft check, 0-2 of 5), prompt rewording did not fix it | `python -m evals.run_evals` from `apps/` | M1 |
 | ~~4~~ | M | No audit log of write actions (FR8) | Append-only JSONL per specs/06 §7.3 | M1 ✅ **Fixed: `tools/audit.py` writes `apps/audit.jsonl`** |
 | 5 | M | Order totals use current price, so a price change rewrites history | Snapshot unit price on the order line | M2 |
-| 6 | M | Shipping does not decrement stock | Decide policy (see DECISIONS D9), then implement | M1 |
+| ~~6~~ | M | Shipping does not decrement stock | Decide policy, then implement | M1 | **Fixed: shipping takes items out of stock** |
 | 7 | M | `MemorySaver` loses memory on restart | Persistent checkpointer | M2 |
 | ~~8~~ | M | Repo `.gitignore` line 177 `tools/` ignores `apps/src/tools/`; new files there need `git add -f` | Add `!**/apps/src/tools/` exception | now ✅ **Fixed: `.gitignore` exception added** |
 | ~~9~~ | M | `main.py` has no error handling; a model/API error ends the session | Catch, print, continue | M1 ✅ **Fixed: `main.py` catches errors and keeps the session** |
-| 10 | L | `prompts/__inti__.py` is misnamed (works only as a namespace package) | Rename to `__init__.py` | now |
+| ~~10~~ | L | `prompts/__inti__.py` is misnamed | Rename to `__init__.py` | now | **Fixed** |
 | 11 | L | `nodes/` and `storefront/` are empty placeholders | Fill in M1/M2 | M1/M2 |
 | 12 | L | Mock data only; no real catalog | Real backend adapter | M2 |

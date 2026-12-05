@@ -6,10 +6,9 @@ _Part of the [spec index](./README.md). Requirement IDs refer to the [PRD](../PR
 
 - Order totals use current product prices, not price at purchase; a later `set_price` changes historical totals. Fix in v2 by snapshotting unit price on the order line.
 - No concurrency control; the in-memory store is single-process.
-- No stock reservation: shipping does not decrement stock (the owner must call `adjust_stock`). Decide in v1.1 whether `update_order_status → shipped` should decrement stock automatically.
+- Shipping decrements stock (decided, see DECISIONS D9), but cancelling an already shipped order does not put stock back.
 - `MemorySaver` memory is non-persistent.
 - Confirmation is prompt-enforced until §7.2 ships.
-- `prompts/__inti__.py` is misnamed (should be `__init__.py`); works only through namespace-package behaviour.
 
 ## 11. Delivery Plan
 
@@ -23,7 +22,7 @@ _Part of the [spec index](./README.md). Requirement IDs refer to the [PRD](../PR
 ## 12. Open Decisions
 
 1. First real backend to integrate (Shopify, WooCommerce, or custom DB).
-2. Whether shipping should auto-decrement stock (§10).
+2. ~~Whether shipping should auto-decrement stock~~ Decided: yes (DECISIONS D9).
 3. Cheaper model for the read-only `analyst` subagent to cut cost and latency.
 4. Confirmation UX in web chat: inline approval card vs. typed "yes".
 
