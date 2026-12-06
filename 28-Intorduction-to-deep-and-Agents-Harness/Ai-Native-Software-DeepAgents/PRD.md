@@ -119,7 +119,7 @@ Build a scripted eval set from the use cases above against the seeded mock store
 |---|---|---|
 | M0 | Deep agent + mock store tools + CLI chat | Done |
 | M1 | Hard human-in-the-loop gate, audit log, eval set | Next |
-| M2 | Real DB/API backend, web chat UI in `storefront/` | Planned |
+| M2 | SQLite backend (done), persistent memory (done), Owner Console web chat in `storefront/` (done); real storefront API still open | In progress |
 | M3 | Ambient mode: scheduled briefings, restock drafts | Planned |
 
 ## 12. Risks and Open Questions

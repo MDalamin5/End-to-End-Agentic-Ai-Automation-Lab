@@ -19,7 +19,7 @@ def _entries(path):
 def test_declined_cancel_does_not_mutate(monkeypatch, audit_log):
     monkeypatch.setattr(s, "_confirm", lambda request: False)
     out = s.update_order_status.invoke({"order_id": "O1003", "status": "cancelled"})
-    assert out == "Cancelled by owner"
+    assert out == "Declined by owner"
     assert db.snapshot()["orders"]["O1003"]["status"] == "pending"
     assert _entries(audit_log)[-1]["status"] == "declined"
 

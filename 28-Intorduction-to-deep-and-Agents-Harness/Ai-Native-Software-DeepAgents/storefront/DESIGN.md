@@ -1,0 +1,105 @@
+# Owner Console: Design Plan
+
+The owner's web window onto the deep agent. One screen, local only, no build tools.
+Terms are defined in [../GLOSSARY.md](../GLOSSARY.md).
+
+## 1. What it is
+
+The Owner Console is a chat window plus a read-only **Store Snapshot**. The owner types what
+they want; the agent plans, uses tools and answers. The snapshot lets the owner see the effect.
+All changes happen through the chat, never from the panel.
+
+## 2. Layout
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ ◧ Owner Console   Run your store from one chat            ● Connected  [New] │
+├───────────────────────────────────────────────┬─────────────────────────────┤
+│  CHAT                                         │  STORE SNAPSHOT             │
+│                                               │  Products                   │
+│            ┌─────────────────────────┐        │  ┌───────────────────────┐  │
+│            │ restock what is low     │  you   │  │ Mouse       42   ok    │  │
+│            └─────────────────────────┘        │  │ Keyboard     6   LOW   │  │
+│  ▸ Plan  ☑ find low  ☐ restock  ☐ total       │  │ USB-C Hub    0   LOW   │  │
+│  ▸ Used 3 tools (click to expand)             │  └───────────────────────┘  │
+│  ┌───────────────────────────────────┐        │  Orders                     │
+│  │ Restocked both items. Total ...   │ agent  │  ┌───────────────────────┐  │
+│  └───────────────────────────────────┘        │  │ O1001 pending  $288.98│  │
+│  ┌─ Approval Request ────────────────┐        │  │ O1002 shipped   $79.00│  │
+│  │ Cancel order O1003 ($103.50)      │        │  └───────────────────────┘  │
+│  │ [ Approve ]   [ Decline ]         │        │  Updated just now           │
+│  └───────────────────────────────────┘        │                             │
+│  ┌───────────────────────────────┐ [Send]     │                             │
+│  │ Ask the store anything...     │            │                             │
+│  └───────────────────────────────┘            │                             │
+└───────────────────────────────────────────────┴─────────────────────────────┘
+```
+Below 900px wide the snapshot stacks under the chat.
+
+## 3. How the page and the server talk
+
+One server (`apps/src/server.py`), three endpoints, plain JSON.
+
+| Endpoint | Does |
+|---|---|
+| `POST /api/chat` `{message, thread_id}` | Runs the agent and **streams events** back |
+| `POST /api/resume` `{approve, thread_id}` | Answers an Approval Request; the same run continues and streams on |
+| `GET /api/snapshot` | Products and orders for the right-hand panel |
+
+Events on the stream (server-sent events, one JSON object per `data:` line):
+
+| Event | The page draws |
+|---|---|
+| `plan` | A checklist card (the agent's to-do list) |
+| `tool_call` / `tool_result` | A step row inside the collapsed "Used N tools" group |
+| `approval` | An Approval Request card with Approve / Decline |
+| `reply` | The agent's answer as a chat bubble (tables and bold supported) |
+| `error` | A red notice; the session stays usable |
+| `done` | Re-enables the input and refreshes the snapshot |
+
+A **New chat** button creates a new `thread_id`, which is a blank notebook page.
+
+## 4. Visual style
+
+Calm and professional: slate and white, one blue accent, lots of space.
+
+| Token | Light | Dark (follows the system) |
+|---|---|---|
+| Page background | `#f6f7f9` | `#0f1217` |
+| Cards | `#ffffff` | `#171b22` |
+| Text | `#1b2430` | `#e6e9ee` |
+| Muted text | `#667085` | `#98a2b3` |
+| Accent | `#2563eb` | `#5b8def` |
+| Warning (approval, low stock) | `#b45309` on `#fffbeb` | `#fbbf24` on `#2a2111` |
+| Success / danger | `#15803d` / `#b91c1c` | `#4ade80` / `#f87171` |
+
+System font stack (Inter if installed), 15px base, 12px rounded cards, 1px borders, a very soft
+shadow. Status is never colour alone: low stock and order status have text labels too.
+
+## 5. Decisions made (and why)
+
+- **Plain HTML, CSS and JS served by FastAPI.** No build step, so the whole front end can be read in one sitting.
+- **Streaming, not a spinner.** Seeing the plan and tool calls arrive is the best way to learn how the agent works.
+- **Steps collapsed by default.** Owners care about the answer; learners can expand the steps.
+- **Snapshot is read-only.** Keeps "all control from the chat" true.
+- **Local only (`127.0.0.1`), no login.** The agent can change real records, so it must not be exposed. A login is out of scope.
+
+## 6. Out of scope
+
+Login or multiple users, a chat history sidebar (the agent remembers the thread, the page does not
+redraw old messages after a refresh), file upload, mobile app, editing data from the snapshot panel.
+
+## 7. Known limits (found in review)
+
+- **A pending Approval Request is lost on page reload.** The agent stays frozen in its saved
+  notebook, but the page cannot redraw the card. Nothing runs without approval, so this is safe,
+  just awkward: use **New chat**. A fix would be an endpoint that reports pending approvals.
+- **A stale approval is not guarded.** Answering twice (for example from a second tab) sends a
+  second resume to a thread that may not be frozen any more. The page disables the card after one
+  click, but the server does not check. Not tested.
+- **Local-only is by address, not by login.** The server listens on `127.0.0.1`, and browsers block
+  other websites from posting JSON to it, but a hostile page using DNS rebinding could still reach
+  it. Fine for a learning project; add a Host/Origin check before any wider use.
+- **The page itself is not covered by automated tests.** The server's event stream is (see
+  `apps/tests/test_console_server.py`); the look and feel was not verified in a real browser in
+  the session that built it, so check it once by eye.

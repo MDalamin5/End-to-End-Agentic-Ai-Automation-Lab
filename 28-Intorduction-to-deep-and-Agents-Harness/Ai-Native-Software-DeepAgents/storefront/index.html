@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Owner Console</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"></span>
+      <div>
+        <h1>Owner Console</h1>
+        <p>Run your store from one chat</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="status" id="status"><span class="dot"></span><span id="status-text">Ready</span></span>
+      <button class="btn ghost" id="new-chat" type="button">New chat</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="chat card" aria-label="Chat">
+      <div class="messages" id="messages" aria-live="polite">
+        <div class="empty" id="empty">
+          <h2>What would you like to do?</h2>
+          <p>Ask about stock, orders, customers or sales. Risky changes always ask you first.</p>
+          <div class="chips">
+            <button class="chip" type="button">What's low on stock?</button>
+            <button class="chip" type="button">Restock everything that is low and tell me the cost</button>
+            <button class="chip" type="button">Ship all pending orders we can fulfil</button>
+            <button class="chip" type="button">Give me a sales report</button>
+          </div>
+        </div>
+      </div>
+      <form class="composer" id="composer">
+        <textarea id="input" rows="1" placeholder="Ask the store anything..." aria-label="Message"></textarea>
+        <button class="btn primary" id="send" type="submit">Send</button>
+      </form>
+    </section>
+
+    <aside class="snapshot" aria-label="Store snapshot">
+      <div class="card">
+        <div class="card-head"><h2>Products</h2><span class="muted" id="updated"></span></div>
+        <table>
+          <thead><tr><th>Product</th><th class="num">Price</th><th class="num">Stock</th></tr></thead>
+          <tbody id="products"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Orders</h2></div>
+        <table>
+          <thead><tr><th>Order</th><th>Status</th><th class="num">Total</th></tr></thead>
+          <tbody id="orders"></tbody>
+        </table>
+      </div>
+      <p class="note">Read-only view. Make changes by asking in the chat.</p>
+    </aside>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

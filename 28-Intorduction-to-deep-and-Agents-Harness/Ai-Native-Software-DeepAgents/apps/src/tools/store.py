@@ -121,7 +121,7 @@ def set_price(product_id: str, new_price: float) -> str:
     if abs(new_price - old) / old > PRICE_CHANGE_LIMIT:
         if not _confirm({"action": "set_price", "product": p["name"], "old": old, "new": new_price,
                          "reason": f"price change exceeds {PRICE_CHANGE_LIMIT:.0%}"}):
-            msg = "Cancelled by owner"
+            msg = "Declined by owner"
             log_action("set_price", args, msg, "declined", before=old)
             return msg
         approved_by = "owner"
@@ -149,7 +149,7 @@ def update_order_status(order_id: str, status: str) -> str:
     approved_by = None
     if status == "cancelled" and before != "cancelled":
         if not _confirm({"action": "cancel_order", "order": order_id, "total": _order_total(order_id)}):
-            msg = "Cancelled by owner"
+            msg = "Declined by owner"
             log_action("update_order_status", args, msg, "declined", before=before)
             return msg
         approved_by = "owner"

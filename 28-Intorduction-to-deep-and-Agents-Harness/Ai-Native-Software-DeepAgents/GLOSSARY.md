@@ -1,0 +1,48 @@
+# Glossary
+
+Plain-language terms for this project. No implementation detail here.
+
+**Owner**
+The one person who runs the store through the agent. There is a single owner; no other users.
+
+**Owner Console**
+The owner's private web window: a chat plus the Store Snapshot. Not a customer-facing shop.
+
+**Storefront (folder)**
+The folder that holds the Owner Console's page files. _Avoid_: calling the console "the storefront"; that word normally means a customer shop, which is out of scope.
+
+**Agent**
+The AI manager that understands the owner's request, makes a plan, uses tools and replies.
+
+**Tool**
+One specific action the agent is allowed to take on the store, such as checking low stock or shipping an order.
+
+**Analyst**
+A read-only helper the agent hands report-style work to. It can look at store data but never change it.
+
+**Plan**
+The agent's visible checklist for a multi-step request.
+
+**Step**
+One tool use by the agent, shown in the chat under "Used N tools".
+
+**Approval Request**
+A pause in which the agent asks the owner a yes/no question before a risky change (cancelling an order, or changing a price by more than 20%). _Avoid_: "confirmation gate", "confirm".
+
+**Approve / Decline**
+The owner's two answers to an Approval Request. A declined request changes nothing and is reported as "Declined by owner". _Avoid_: saying "cancelled" for a declined request; "cancelled" is only an order status.
+
+**Order status**
+Where an order is in its life: pending, shipped, delivered or cancelled.
+
+**Low stock**
+A product whose stock is at or below its reorder level.
+
+**Store Snapshot**
+The read-only side panel showing current products and orders. All changes go through the chat, never through the snapshot.
+
+**Thread**
+One conversation with the agent and its memory. "New chat" starts a fresh thread.
+
+**Audit log**
+The diary of every change the agent made or was refused, kept for later review.

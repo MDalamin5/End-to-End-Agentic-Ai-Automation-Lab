@@ -26,7 +26,8 @@ Describes the system as built (v1) and where it grows. Requirements: [PRD](./PRD
 | Model | `model.py` | `ChatDeepSeek`, env-configurable |
 | Tools | `tools/store.py` | 5 read + 3 write tools over the SQLite database (`tools/db.py`) |
 | Custom nodes | `nodes/` | Empty; reserved for confirmation gate (v1.1) |
-| Storefront UI/backend | `../storefront/` | Empty; v2 |
+| Owner Console server | `server.py` | FastAPI: `/api/chat` and `/api/resume` stream events, `/api/snapshot`, serves the page |
+| Owner Console page | `../storefront/` | Plain HTML, CSS and JS; see `storefront/DESIGN.md` |
 
 ## 3. Agent internals
 

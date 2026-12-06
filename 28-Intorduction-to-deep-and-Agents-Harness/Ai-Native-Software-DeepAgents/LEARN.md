@@ -95,7 +95,7 @@ Look at `update_order_status` in `store.py`. When you cancel an order, the tool 
 ```python
 if status == "cancelled":
     if not _confirm({...}):        # <- pauses here
-        return "Cancelled by owner"
+        return "Declined by owner"
 ```
 
 `_confirm` calls LangGraph's `interrupt()`. That **freezes the whole agent** mid-task and hands a question up to you. The agent resumes only when you answer.
@@ -107,6 +107,12 @@ Look at how `main.py` handles it: if the result contains `__interrupt__`, it ask
 ### 7. `main.py`: you talk to the manager
 
 A loop: read what you type, call `agent.invoke(...)`, print the last message. Everything above happens inside that one `invoke` call. That is the nice part: the "deep" complexity is hidden behind a single function.
+
+### 8. The Owner Console (`server.py` and `storefront/`)
+
+The web version of `main.py`. The server is a **receptionist**: the page hands over what you typed, the receptionist passes it to the manager and reads back, step by step, what the manager is doing. Each thing the agent does arrives as a small event (`plan`, `tool_call`, `tool_result`, `approval`, `reply`), and the page draws it. The page never talks to the model directly.
+
+The approval pause is the best part to watch: the agent freezes, the server sends an `approval` event, the page shows a card with Approve and Decline, and your click goes to `/api/resume`, which continues the *same* frozen run. Run it from `apps/` with `python -m src.server`.
 
 ## What happens inside one request
 

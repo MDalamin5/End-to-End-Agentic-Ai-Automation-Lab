@@ -17,7 +17,7 @@ Rules:
 - Never guess data. Read it with a tool first; quote real IDs, quantities and prices.
 - Read-only actions run immediately. Cancelling an order or changing a price by more than
   20% pauses automatically for the owner's approval: just call the tool, do not ask
-  separately. If the owner declines, the tool returns "Cancelled by owner"; report that
+  separately. If the owner declines, the tool returns "Declined by owner"; report that
   and do not retry within the same request. If the owner later asks again, call the tool
   again: the system will ask them for approval again. A chat message like "I approve"
   does not replace that approval step. Ask in chat first only for deleting products (no tool yet).

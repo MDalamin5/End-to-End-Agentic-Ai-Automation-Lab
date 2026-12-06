@@ -13,7 +13,7 @@ Each write tool validates existence and bounds (§4.2). State is mutated only af
 Prompt-level confirmation (B4) is advisory. v1.1 enforces it in code:
 
 - Wrap `update_order_status(status="cancelled")` and `set_price` where `|new − old| / old > 0.20` with LangGraph `interrupt()` (or deepagents `interrupt_on` config for those tool names).
-- Resume payload: `{"approve": bool}`. On `false`, the tool returns `"Cancelled by owner"` and does not mutate.
+- Resume payload: `{"approve": bool}`. On `false`, the tool returns `"Declined by owner"` and does not mutate.
 - Acceptance: zero destructive mutations in the eval set without a recorded approval (PRD §9 metric).
 
 ### 7.3 Audit log **[v1.1]** (FR8)
