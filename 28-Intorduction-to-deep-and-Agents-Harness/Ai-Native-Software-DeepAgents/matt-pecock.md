@@ -7,3 +7,6 @@ there are 40 skills available and we are are few
     - doc-to-spec
     - implement
     - retor
+
+### Tech skill
+- Grill with docs then what you did not understand the use the tech skill, its help to understand the concepts.
