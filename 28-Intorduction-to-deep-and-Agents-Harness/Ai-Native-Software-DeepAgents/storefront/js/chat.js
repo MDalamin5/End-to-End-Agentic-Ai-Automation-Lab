@@ -1,48 +1,14 @@
-// Owner Console page logic. No libraries. Three jobs:
-//   1. send what the owner types and draw the agent's events as they stream in
-//   2. show an Approval Request card and send the owner's answer
-//   3. keep the read-only Store Snapshot panel fresh
-const $ = (id) => document.getElementById(id);
+// The chat: send what the owner types, draw the agent's events as they stream in,
+// show Approval Request cards, and keep the Store Snapshot fresh afterwards.
+// Card buttons come in through ask(), exactly as if the owner had typed the sentence.
+import { $, el, esc, money } from "./helpers.js";
+import { markdown } from "./markdown.js";
+import { loadSnapshot } from "./snapshot.js";
+
 const messages = $("messages"), input = $("input"), form = $("composer"), sendBtn = $("send");
 const emptyState = $("empty");
 let threadId = localStorage.getItem("thread_id") || "owner-1"; // which notebook page the agent uses
 let busy = false;
-
-// ---------- safety: never put model text into the page as raw HTML ----------
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const money = (n) => "$" + Number(n).toFixed(2);
-
-// ---------- a tiny markdown renderer (bold, code, lists, headings, tables) ----------
-const inline = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-const cells = (row) => row.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
-
-function markdown(text) {
-  const lines = text.split("\n");
-  const out = [];
-  for (let i = 0; i < lines.length; ) {
-    const line = lines[i];
-    if (/^\s*\|.*\|\s*$/.test(line) && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1] || "")) {
-      const head = cells(line); i += 2;
-      const rows = [];
-      while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) rows.push(cells(lines[i++]));
-      out.push("<table><thead><tr>" + head.map((h) => `<th>${inline(h)}</th>`).join("") + "</tr></thead><tbody>" +
-        rows.map((r) => "<tr>" + r.map((c) => `<td>${inline(c)}</td>`).join("") + "</tr>").join("") + "</tbody></table>");
-    } else if (/^\s*[-*] /.test(line)) {
-      const items = [];
-      while (i < lines.length && /^\s*[-*] /.test(lines[i])) items.push(lines[i++].replace(/^\s*[-*] /, ""));
-      out.push("<ul>" + items.map((t) => `<li>${inline(t)}</li>`).join("") + "</ul>");
-    } else if (/^#{1,4} /.test(line)) {
-      out.push(`<h4>${inline(line.replace(/^#{1,4} /, ""))}</h4>`); i++;
-    } else if (line.trim() === "") {
-      i++;
-    } else {
-      const para = [];
-      while (i < lines.length && lines[i].trim() !== "" && !/^\s*([-*] |#{1,4} |\|)/.test(lines[i])) para.push(inline(lines[i++]));
-      out.push("<p>" + para.join("<br>") + "</p>");
-    }
-  }
-  return out.join("");
-}
 
 // ---------- friendly wording ----------
 const STEP_LABELS = {
@@ -62,12 +28,6 @@ function describeApproval(r) {
 }
 
 // ---------- building the chat ----------
-function el(tag, className, html) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (html !== undefined) node.innerHTML = html;
-  return node;
-}
 const scrollDown = () => (messages.scrollTop = messages.scrollHeight);
 
 function newTurn(userText) {
@@ -110,7 +70,7 @@ function handle(event, turn) {
 
 function approvalCard(request, turn) {
   const { what, why } = describeApproval(request);
-  const card = el("div", "approval", `<h3>Approval request</h3><div class="what">${esc(what)}</div><div class="why">${esc(why)}</div>` +
+  const card = el("div", "approval", `<h3><span aria-hidden="true">⚠</span> Approval needed</h3><div class="what">${esc(what)}</div><div class="why">${esc(why)}</div>` +
     `<div class="actions"><button class="btn primary" data-yes>Approve</button><button class="btn" data-no>Decline</button></div>`);
   const answer = (approve) => {
     card.classList.add("done");
@@ -131,6 +91,7 @@ function setStatus(kind, text) {
 }
 function setBusy(isBusy) {
   busy = isBusy;
+  document.body.classList.toggle("busy", isBusy); // the CSS greys out card buttons while busy
   sendBtn.disabled = isBusy; input.disabled = isBusy; $("new-chat").disabled = isBusy;
   if (!isBusy) input.focus();
 }
@@ -164,39 +125,28 @@ async function run(url, body, turn) {
   loadSnapshot();
 }
 
-form.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const text = input.value.trim();
+// Send a sentence to the agent. Used by the composer and by the card buttons.
+export function ask(text) {
+  text = text.trim();
   if (!text || busy) return;
-  input.value = ""; input.style.height = "auto";
   run("/api/chat", { message: text, thread_id: threadId }, newTurn(text));
-});
-input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
-input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 140) + "px"; });
-document.querySelectorAll(".chip").forEach((chip) => chip.addEventListener("click", () => { input.value = chip.textContent; form.requestSubmit(); }));
-
-$("new-chat").addEventListener("click", () => {   // a new thread_id = a blank notebook page
-  threadId = "chat-" + Date.now();
-  localStorage.setItem("thread_id", threadId);
-  messages.innerHTML = ""; messages.append(emptyState);
-  setStatus("", "Ready");
-});
-
-// ---------- the read-only Store Snapshot ----------
-let previous = {};
-function row(key, html) {
-  const tr = el("tr", previous[key] !== undefined && previous[key] !== html ? "flash" : "", html);
-  previous[key] = html;
-  return tr;
 }
-async function loadSnapshot() {
-  try {
-    const data = await (await fetch("/api/snapshot")).json();
-    $("products").replaceChildren(...data.products.map((p) => row("p" + p.id,
-      `<td>${esc(p.name)}</td><td class="num">${money(p.price)}</td><td class="num">${p.stock <= p.reorder_at ? '<span class="pill low">Low</span> ' : ""}${p.stock}</td>`)));
-    $("orders").replaceChildren(...data.orders.map((o) => row("o" + o.id,
-      `<td>${esc(o.id)}</td><td><span class="pill ${esc(o.status)}">${esc(o.status)}</span></td><td class="num">${money(o.total)}</td>`)));
-    $("updated").textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  } catch (err) { $("updated").textContent = "Snapshot unavailable"; }
+
+export function startChat() {
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = input.value;
+    input.value = ""; input.style.height = "auto";
+    ask(text);
+  });
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+  input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 140) + "px"; });
+  document.querySelectorAll(".chip[data-ask]").forEach((chip) => chip.addEventListener("click", () => ask(chip.textContent)));
+
+  $("new-chat").addEventListener("click", () => {   // a new thread_id = a blank notebook page
+    threadId = "chat-" + Date.now();
+    localStorage.setItem("thread_id", threadId);
+    messages.innerHTML = ""; messages.append(emptyState);
+    setStatus("", "Ready");
+  });
 }
-loadSnapshot();

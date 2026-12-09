@@ -28,10 +28,10 @@
           <h2>What would you like to do?</h2>
           <p>Ask about stock, orders, customers or sales. Risky changes always ask you first.</p>
           <div class="chips">
-            <button class="chip" type="button">What's low on stock?</button>
-            <button class="chip" type="button">Restock everything that is low and tell me the cost</button>
-            <button class="chip" type="button">Ship all pending orders we can fulfil</button>
-            <button class="chip" type="button">Give me a sales report</button>
+            <button class="chip" data-ask type="button">What's low on stock?</button>
+            <button class="chip" data-ask type="button">Restock everything that is low and tell me the cost</button>
+            <button class="chip" data-ask type="button">Ship all pending orders we can fulfil</button>
+            <button class="chip" data-ask type="button">Give me a sales report</button>
           </div>
         </div>
       </div>
@@ -41,25 +41,23 @@
       </form>
     </section>
 
-    <aside class="snapshot" aria-label="Store snapshot">
-      <div class="card">
-        <div class="card-head"><h2>Products</h2><span class="muted" id="updated"></span></div>
-        <table>
-          <thead><tr><th>Product</th><th class="num">Price</th><th class="num">Stock</th></tr></thead>
-          <tbody id="products"></tbody>
-        </table>
+    <aside class="snapshot card" aria-label="Store snapshot">
+      <div class="card-head"><h2>Store Snapshot</h2><span class="muted" id="updated"></span></div>
+      <div class="summary" id="summary" aria-label="Store summary"></div>
+      <div class="tabs" id="tabs" role="tablist">
+        <button class="tab active" data-tab="products" role="tab" type="button">Products <span>0</span></button>
+        <button class="tab" data-tab="orders" role="tab" type="button">Orders <span>0</span></button>
+        <button class="tab" data-tab="customers" role="tab" type="button">Customers <span>0</span></button>
       </div>
-      <div class="card">
-        <div class="card-head"><h2>Orders</h2></div>
-        <table>
-          <thead><tr><th>Order</th><th>Status</th><th class="num">Total</th></tr></thead>
-          <tbody id="orders"></tbody>
-        </table>
+      <div class="toolbar">
+        <div class="filters" id="filters"></div>
+        <input class="search" id="search" type="search" placeholder="Search products" aria-label="Search products">
       </div>
-      <p class="note">Read-only view. Make changes by asking in the chat.</p>
+      <div class="grid products" id="grid"><p class="empty-note">Loading…</p></div>
+      <p class="note">Buttons on a card send a request to the chat. Nothing changes until the agent does it.</p>
     </aside>
   </main>
 
-  <script src="/static/app.js"></script>
+  <script type="module" src="/static/js/main.js"></script>
 </body>
 </html>

@@ -50,13 +50,13 @@ def _order_total(order_id: str) -> float:
 @tool
 def search_products(query: str = "") -> list[dict]:
     """Search products by name substring (empty query lists all). Returns id, name, price, stock."""
-    return db.query("SELECT * FROM products WHERE lower(name) LIKE ?", (f"%{query.lower()}%",))
+    return db.query("SELECT * FROM products WHERE lower(name) LIKE ? ORDER BY CAST(SUBSTR(id, 2) AS INTEGER)", (f"%{query.lower()}%",))
 
 
 @tool
 def low_stock_report() -> list[dict]:
     """List products whose stock is at or below their reorder threshold."""
-    return db.query("SELECT * FROM products WHERE stock <= reorder_at ORDER BY id")
+    return db.query("SELECT * FROM products WHERE stock <= reorder_at ORDER BY CAST(SUBSTR(id, 2) AS INTEGER)")
 
 
 @tool

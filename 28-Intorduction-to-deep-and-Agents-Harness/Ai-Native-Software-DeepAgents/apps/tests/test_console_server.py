@@ -158,7 +158,8 @@ def test_the_server_serves_the_console_page_and_its_assets():
     page = client.get("/")
     assert page.status_code == 200 and "Owner Console" in page.text
     assert client.get("/static/style.css").status_code == 200
-    assert client.get("/static/app.js").status_code == 200
+    for script in ("main", "chat", "cards", "snapshot", "helpers", "markdown"):
+        assert client.get(f"/static/js/{script}.js").status_code == 200
 
 
 def test_updates_with_no_payload_are_ignored():
@@ -167,3 +168,49 @@ def test_updates_with_no_payload_are_ignored():
     events = chat(TestClient(create_app(agent)), "hi")
 
     assert [e["type"] for e in events] == ["reply", "done"]
+
+
+# ---- demo data: the console shows a fuller shop than the tiny test seed ----
+
+@pytest.fixture
+def demo_client(monkeypatch):
+    monkeypatch.setenv("STORE_DEMO_DATA", "1")
+    return TestClient(create_app(FakeAgent()))
+
+
+def test_demo_snapshot_has_a_fuller_catalogue_and_keeps_the_original_products(demo_client):
+    products = demo_client.get("/api/snapshot").json()["products"]
+
+    assert len(products) >= 12
+    assert [p["id"] for p in products[:4]] == ["P1", "P2", "P3", "P4"]
+    assert any(p["stock"] == 0 for p in products)
+    assert any(0 < p["stock"] <= p["reorder_at"] for p in products)
+    assert any(p["stock"] > p["reorder_at"] for p in products)
+
+
+def test_the_plain_seed_stays_small_so_other_tests_and_evals_keep_their_numbers():
+    products = TestClient(create_app(FakeAgent())).get("/api/snapshot").json()["products"]
+
+    assert len(products) == 4
+
+
+def test_snapshot_orders_carry_what_a_card_needs_and_cover_every_status(demo_client):
+    data = demo_client.get("/api/snapshot").json()
+    orders = {o["id"]: o for o in data["orders"]}
+
+    assert {o["status"] for o in data["orders"]} == {"pending", "shipped", "delivered", "cancelled"}
+    first = orders["O1001"]  # original order: 2 mice + 1 monitor for Rafi
+    assert first["customer_name"] == "Rafi Ahmed"
+    assert first["lines"] == [
+        {"product_id": "P1", "name": "Wireless Mouse", "qty": 2},
+        {"product_id": "P4", "name": "27in Monitor", "qty": 1},
+    ]
+    assert (first["status"], first["total"]) == ("pending", 288.98)  # old fields unchanged
+
+
+def test_snapshot_lists_customers_with_their_order_counts(demo_client):
+    customers = {c["id"]: c for c in demo_client.get("/api/snapshot").json()["customers"]}
+
+    assert len(customers) >= 6
+    assert customers["C1"]["name"] == "Rafi Ahmed"
+    assert customers["C1"]["orders"] == 2  # O1001 and O1003

@@ -39,7 +39,10 @@ Where an order is in its life: pending, shipped, delivered or cancelled.
 A product whose stock is at or below its reorder level.
 
 **Store Snapshot**
-The read-only side panel showing current products and orders. All changes go through the chat, never through the snapshot.
+The side panel showing current products, orders and customers as cards. It only shows the store; it never changes it. A card's buttons (such as Restock or Ship) just put a request into the chat for the agent to carry out.
+
+**Card action**
+A button on a Store Snapshot card. It sends a ready-made request to the chat; the agent does the work, and any Approval Request still applies. _Avoid_: calling it a direct edit.
 
 **Thread**
 One conversation with the agent and its memory. "New chat" starts a fresh thread.

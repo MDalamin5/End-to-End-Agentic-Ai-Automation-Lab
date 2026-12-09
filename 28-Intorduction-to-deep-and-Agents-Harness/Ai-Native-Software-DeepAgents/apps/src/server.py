@@ -81,8 +81,19 @@ def create_app(agent=None) -> FastAPI:
 
     @app.get("/api/snapshot")
     def snapshot():
-        """What the shop looks like right now (the right-hand panel). Read-only."""
-        return {"products": db.query("SELECT * FROM products ORDER BY id"), "orders": list_orders.invoke({})}
+        """What the shop looks like right now (the cards on the right). Read-only."""
+        products = db.query("SELECT * FROM products ORDER BY CAST(SUBSTR(id, 2) AS INTEGER)")
+        names = {p["id"]: p["name"] for p in products}
+        customers = db.query(
+            "SELECT c.id, c.name, c.email, COUNT(o.id) AS orders FROM customers c "
+            "LEFT JOIN orders o ON o.customer_id = c.id GROUP BY c.id "
+            "ORDER BY CAST(SUBSTR(c.id, 2) AS INTEGER)")
+        customer_names = {c["id"]: c["name"] for c in customers}
+        orders = []
+        for o in list_orders.invoke({}):  # same numbers the agent sees; we add what a card shows
+            lines = [{"product_id": pid, "name": names.get(pid, pid), "qty": qty} for pid, qty in o["items"].items()]
+            orders.append({**o, "customer_name": customer_names.get(o["customer"], o["customer"]), "lines": lines})
+        return {"products": products, "orders": orders, "customers": customers}
 
     @app.post("/api/resume")
     def resume(req: ResumeRequest):

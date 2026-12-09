@@ -84,6 +84,14 @@ shadow. Status is never colour alone: low stock and order status have text label
 - **Snapshot is read-only.** Keeps "all control from the chat" true.
 - **Local only (`127.0.0.1`), no login.** The agent can change real records, so it must not be exposed. A login is out of scope.
 
+## 5a. Cards and demo data (added later)
+
+- The snapshot is three tabs (Products, Orders, Customers) of cards, a summary row, filters and search.
+- Product pictures are generated colour tiles with initials (no image files).
+- Card buttons call `ask()` in `js/chat.js` with a sentence from `requestFor()` in `js/cards.js`. They never write directly.
+- The page is split into ES modules in `storefront/js/`: helpers, markdown, cards, snapshot, chat, main.
+- Demo data (`DEMO` in `apps/src/tools/db.py`) is added only for the real console. Tests and evals use the small seed because their expected numbers depend on it. Set `STORE_DEMO_DATA=1/0` to force. Delete `apps/store.db` once to reseed.
+
 ## 6. Out of scope
 
 Login or multiple users, a chat history sidebar (the agent remembers the thread, the page does not

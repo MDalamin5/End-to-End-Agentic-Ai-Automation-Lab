@@ -40,6 +40,46 @@ SAMPLE = {
 }
 
 
+# Extra rows for the Owner Console, so the cards look like a real shop. They are ADDED to
+# SAMPLE (the first rows never change). Tests and evals use the small SAMPLE only, because
+# their expected numbers (low-stock list, revenue...) depend on it.
+DEMO = {
+    "products": [
+        ("P5", "Noise-Cancelling Headphones", 129.0, 18, 5),
+        ("P6", "Bluetooth Speaker", 45.0, 3, 8),
+        ("P7", "1080p Webcam", 59.0, 0, 6),
+        ("P8", "Laptop Stand", 29.5, 25, 8),
+        ("P9", "Ergonomic Chair", 189.0, 7, 3),
+        ("P10", "Desk Lamp", 24.0, 2, 6),
+        ("P11", "Portable SSD 1TB", 99.0, 30, 10),
+        ("P12", "34in Ultrawide Monitor", 449.0, 4, 4),
+    ],
+    "customers": [
+        ("C3", "Tania Akter", "tania@example.com"),
+        ("C4", "Imran Hossain", "imran@example.com"),
+        ("C5", "Sadia Rahman", "sadia@example.com"),
+        ("C6", "Karim Uddin", "karim@example.com"),
+    ],
+    "orders": [
+        ("O1004", "C3", "pending"), ("O1005", "C4", "shipped"), ("O1006", "C5", "delivered"),
+        ("O1007", "C6", "delivered"), ("O1008", "C3", "cancelled"), ("O1009", "C4", "pending"),
+        ("O1010", "C5", "shipped"),
+    ],
+    "order_items": [
+        ("O1004", "P5", 1), ("O1004", "P8", 2), ("O1005", "P11", 1), ("O1006", "P9", 1),
+        ("O1007", "P1", 3), ("O1007", "P10", 1), ("O1008", "P12", 1), ("O1009", "P6", 2),
+        ("O1009", "P7", 1), ("O1010", "P4", 2),
+    ],
+}
+
+
+def _use_demo() -> bool:
+    """Demo rows are on for the real console, off when STORE_DB_PATH points at a test/eval file.
+    STORE_DEMO_DATA=1 or 0 overrides either way."""
+    default = "0" if os.getenv("STORE_DB_PATH") else "1"
+    return os.getenv("STORE_DEMO_DATA", default) == "1"
+
+
 def connect() -> sqlite3.Connection:
     """Open the database file; build and fill the tables if they are not there yet."""
     path = _path()
@@ -51,6 +91,7 @@ def connect() -> sqlite3.Connection:
         with conn:
             conn.executescript(SCHEMA)
             for table, rows in SAMPLE.items():
+                rows = rows + (DEMO[table] if _use_demo() else [])
                 marks = ",".join("?" * len(rows[0]))
                 conn.executemany(f"INSERT INTO {table} VALUES ({marks})", rows)
     return conn
