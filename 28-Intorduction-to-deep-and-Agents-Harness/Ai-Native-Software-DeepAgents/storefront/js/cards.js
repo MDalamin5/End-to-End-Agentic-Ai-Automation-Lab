@@ -28,8 +28,9 @@ const action = (label, name, thing, extra = "") =>
 export const stockState = (p) => (p.stock === 0 ? "out" : p.stock <= p.reorder_at ? "low" : "ok");
 const STOCK_LABEL = { out: "Out of stock", low: "Low stock", ok: "In stock" };
 
-export function productCard(p) {
+export function productCard(p, mode = "owner") {
   const state = stockState(p);
+  if (mode === "shopper") return shopperProductCard(p, state);
   const restock = state === "ok" ? action("Restock", "restock", p) : action("Restock", "restock", p, "primary");
   return `${picture(p.name)}
     <div class="card-body">
@@ -60,4 +61,32 @@ export function customerCard(c) {
       <div class="card-row"><span class="muted">${c.orders} order${c.orders === 1 ? "" : "s"}</span></div>
       <div class="card-actions">${action("View orders", "customer", c)}</div>
     </div>`;
+}
+
+// A card for a Shopper: the picture and name open the product page, one button adds to the cart.
+function shopperProductCard(p, state) {
+  const buy = state === "out"
+    ? `<button type="button" class="act" disabled>Out of stock</button>`
+    : `<button type="button" class="act primary" data-cart="${esc(p.id)}">Add to cart</button>`;
+  return `<a class="product-link" href="/product/${esc(p.id)}">${picture(p.name)}</a>
+    <div class="card-body">
+      <a class="product-link card-title" href="/product/${esc(p.id)}">${esc(p.name)}</a>
+      <div class="card-sub">${esc(p.category || "")}</div>
+      <div class="card-row"><strong>${money(p.price)}</strong><span class="pill ${state}">${state === "ok" ? "In stock" : state === "low" ? "Only " + p.stock + " left" : "Out of stock"}</span></div>
+      <div class="card-actions">${buy}</div>
+    </div>`;
+}
+
+// A row of live cards, used inside the chat. `mode` says which buttons products get.
+export function cardsElement(kind, items, mode = "owner") {
+  const draw = { products: (p) => productCard(p, mode), orders: orderCard, customers: customerCard }[kind];
+  const box = document.createElement("div");
+  box.className = "chat-cards";
+  for (const item of items) {
+    const card = document.createElement("article");
+    card.className = "item " + kind.slice(0, -1);
+    card.innerHTML = draw(item);
+    box.append(card);
+  }
+  return box;
 }

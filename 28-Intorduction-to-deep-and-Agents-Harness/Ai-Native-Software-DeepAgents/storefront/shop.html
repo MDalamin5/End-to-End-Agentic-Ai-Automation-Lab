@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shop</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="shop">
+  <header class="topbar">
+    <a class="brand" href="/shop" id="home-link">
+      <span class="logo" aria-hidden="true"></span>
+      <div><h1>Shop</h1><p>Ask for anything. The assistant shows you the products.</p></div>
+    </a>
+    <div class="topbar-right">
+      <span class="status" id="status"><span class="dot"></span><span id="status-text">Ready</span></span>
+      <button class="btn ghost" id="new-chat" type="button">New chat</button>
+      <button class="btn cartbtn" id="cart-toggle" type="button">Cart <span class="badge" id="cart-count">0</span></button>
+    </div>
+  </header>
+
+  <main class="layout shoplayout" id="home">
+    <section class="chat card" aria-label="Chat with the shop assistant">
+      <div class="messages" id="messages" aria-live="polite">
+        <div class="empty" id="empty">
+          <h2>What are you looking for?</h2>
+          <p>Describe it in your own words. You will see real products, live prices and stock.</p>
+          <div class="chips">
+            <button class="chip" data-ask type="button">Show me your monitors</button>
+            <button class="chip" data-ask type="button">I need something for better sound under $50</button>
+            <button class="chip" data-ask type="button">What do you have for a home office desk?</button>
+            <button class="chip" data-ask type="button">Show me what is almost sold out</button>
+          </div>
+        </div>
+      </div>
+      <form class="composer" id="composer">
+        <textarea id="input" rows="1" placeholder="Tell the assistant what you want..." aria-label="Message"></textarea>
+        <button class="btn primary" id="send" type="submit">Send</button>
+      </form>
+    </section>
+
+    <aside class="cartpanel card" id="cartpanel" aria-label="Your cart">
+      <div class="card-head"><h2>Your cart</h2></div>
+      <div id="cart-lines" class="cart-lines"></div>
+      <div class="cart-foot">
+        <div class="card-row"><span>Total</span><strong id="cart-total">$0.00</strong></div>
+        <button class="btn primary wide" id="place-order" type="button">Place order</button>
+        <p class="note">No payment is taken. The store ships your order later.</p>
+      </div>
+    </aside>
+  </main>
+
+  <main class="productpage" id="product" hidden></main>
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script type="module" src="/static/js/shop.js"></script>
+</body>
+</html>

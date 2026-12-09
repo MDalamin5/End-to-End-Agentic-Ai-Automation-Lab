@@ -3,12 +3,15 @@
 // Card buttons come in through ask(), exactly as if the owner had typed the sentence.
 import { $, el, esc, money } from "./helpers.js";
 import { markdown } from "./markdown.js";
-import { loadSnapshot } from "./snapshot.js";
+import { cardsElement } from "./cards.js";
 
 const messages = $("messages"), input = $("input"), form = $("composer"), sendBtn = $("send");
 const emptyState = $("empty");
-let threadId = localStorage.getItem("thread_id") || "owner-1"; // which notebook page the agent uses
+// Each page (Owner Console, Shopper view) starts the chat with its own settings (see startChat).
+let cfg = null;
+let threadId = "";   // which notebook page the agent uses
 let busy = false;
+export const getThreadId = () => threadId;
 
 // ---------- friendly wording ----------
 const STEP_LABELS = {
@@ -60,6 +63,9 @@ function handle(event, turn) {
   } else if (event.type === "approval") {
     turn.pendingApproval = true;
     add(turn, approvalCard(event.request, turn));
+  } else if (event.type === "cards") {
+    // The agent used a display tool: draw real cards from live store data instead of text.
+    add(turn, cardsElement(event.kind, event.items, cfg.cardMode));
   } else if (event.type === "reply") {
     add(turn, el("div", "reply", markdown(event.text)));
   } else if (event.type === "error") {
@@ -77,7 +83,7 @@ function approvalCard(request, turn) {
     card.append(el("div", "outcome", approve ? "✓ You approved this" : "✕ You declined this"));
     turn.pendingApproval = false;
     turn.thinking.hidden = false;
-    run("/api/resume", { approve, thread_id: threadId }, turn);
+    run(cfg.resumeUrl, { approve, thread_id: threadId }, turn);
   };
   card.querySelector("[data-yes]").onclick = () => answer(true);
   card.querySelector("[data-no]").onclick = () => answer(false);
@@ -122,17 +128,25 @@ async function run(url, body, turn) {
   turn.thinking.remove();
   if (!$("status").classList.contains("error")) setStatus("", "Ready");
   setBusy(false);
-  loadSnapshot();
+  cfg.onDone();
 }
 
 // Send a sentence to the agent. Used by the composer and by the card buttons.
 export function ask(text) {
   text = text.trim();
   if (!text || busy) return;
-  run("/api/chat", { message: text, thread_id: threadId }, newTurn(text));
+  run(cfg.chatUrl, { message: text, thread_id: threadId }, newTurn(text));
 }
 
-export function startChat() {
+// options: { chatUrl, resumeUrl, threadKey, defaultThread, onDone, cardMode, onCart }
+export function startChat(options) {
+  cfg = options;
+  threadId = localStorage.getItem(cfg.threadKey) || cfg.defaultThread;
+  // Buttons on chat cards: "ask the agent" buttons (owner) and "add to cart" buttons (shopper).
+  messages.addEventListener("click", (e) => {
+    const askBtn = e.target.closest("[data-ask]");
+    if (askBtn) ask(askBtn.dataset.ask);
+  });
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const text = input.value;
@@ -145,7 +159,8 @@ export function startChat() {
 
   $("new-chat").addEventListener("click", () => {   // a new thread_id = a blank notebook page
     threadId = "chat-" + Date.now();
-    localStorage.setItem("thread_id", threadId);
+    localStorage.setItem(cfg.threadKey, threadId);
+    cfg.onDone();
     messages.innerHTML = ""; messages.append(emptyState);
     setStatus("", "Ready");
   });

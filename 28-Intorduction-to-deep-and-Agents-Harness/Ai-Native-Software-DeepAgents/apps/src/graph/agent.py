@@ -12,6 +12,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 
 from ..model import model                                    # the brain
 from ..prompts.systemPrompt import ANALYST_PROMPT, SYSTEM_PROMPT  # the job descriptions
+from ..tools.display import DISPLAY_TOOLS                    # tools that show cards in the chat
 from ..tools.store import READ_TOOLS, WRITE_TOOLS            # the staff's hands
 
 # The notebook: the conversation is saved into a small file, keyed by thread_id.
@@ -35,7 +36,7 @@ analyst = {
 agent = create_deep_agent(
     model=model,
     name="Storefront_Agent",
-    tools=READ_TOOLS + WRITE_TOOLS,   # everything the manager may do itself
+    tools=READ_TOOLS + WRITE_TOOLS + DISPLAY_TOOLS,   # everything the manager may do itself
     system_prompt=SYSTEM_PROMPT,
     subagents=[analyst],
     checkpointer=checkpointer,

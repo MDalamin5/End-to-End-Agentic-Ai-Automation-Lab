@@ -44,6 +44,18 @@ The side panel showing current products, orders and customers as cards. It only 
 **Card action**
 A button on a Store Snapshot card. It sends a ready-made request to the chat; the agent does the work, and any Approval Request still applies. _Avoid_: calling it a direct edit.
 
+**Shopper**
+A customer browsing the store through the Shopper view. Different from the Owner: a Shopper can look at products and fill a cart but cannot run owner actions such as restocking or cancelling.
+
+**Shopper view**
+A second, customer-facing page with its own chat. The Owner Console stays separate and private. _Avoid_: calling it the storefront (that is the folder name).
+
+**Display tool**
+A Tool the agent uses to show things rather than to change them. It makes live cards appear in the chat from current store data, so the agent never types product details itself.
+
+**Chat card**
+A card drawn inside the chat by a Display tool. Same look as a Store Snapshot card, but it appears in the conversation.
+
 **Thread**
 One conversation with the agent and its memory. "New chat" starts a fresh thread.
 

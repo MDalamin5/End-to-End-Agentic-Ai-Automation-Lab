@@ -18,18 +18,21 @@ def _path() -> Path:
 
 
 SCHEMA = """
-CREATE TABLE products    (id TEXT PRIMARY KEY, name TEXT, price REAL, stock INTEGER, reorder_at INTEGER);
+CREATE TABLE products    (id TEXT PRIMARY KEY, name TEXT, price REAL, stock INTEGER, reorder_at INTEGER, category TEXT, description TEXT);
 CREATE TABLE customers   (id TEXT PRIMARY KEY, name TEXT, email TEXT);
 CREATE TABLE orders      (id TEXT PRIMARY KEY, customer_id TEXT, status TEXT);
 CREATE TABLE order_items (order_id TEXT, product_id TEXT, qty INTEGER);
 """
 
+# A shopper's basket. One row per (conversation, product). Kept apart from orders until checkout.
+CARTS_TABLE = "CREATE TABLE IF NOT EXISTS carts (thread_id TEXT, product_id TEXT, qty INTEGER, PRIMARY KEY (thread_id, product_id))"
+
 SAMPLE = {
     "products": [
-        ("P1", "Wireless Mouse", 19.99, 42, 10),
-        ("P2", "Mechanical Keyboard", 79.0, 6, 10),
-        ("P3", "USB-C Hub", 34.5, 0, 5),
-        ("P4", "27in Monitor", 249.0, 12, 4),
+        ("P1", "Wireless Mouse", 19.99, 42, 10, "Accessories", "A comfortable 2.4 GHz wireless mouse with a quiet click and a battery that lasts about a year."),
+        ("P2", "Mechanical Keyboard", 79.0, 6, 10, "Accessories", "Full-size keyboard with tactile mechanical switches, a sturdy metal plate and white backlight."),
+        ("P3", "USB-C Hub", 34.5, 0, 5, "Accessories", "Seven ports in one slim hub: HDMI, USB-A, SD card reader and 100 W pass-through charging."),
+        ("P4", "27in Monitor", 249.0, 12, 4, "Displays", "27 inch 1440p IPS monitor with thin bezels and an adjustable stand. Sharp and easy on the eyes."),
     ],
     "customers": [
         ("C1", "Rafi Ahmed", "rafi@example.com"),
@@ -45,14 +48,14 @@ SAMPLE = {
 # their expected numbers (low-stock list, revenue...) depend on it.
 DEMO = {
     "products": [
-        ("P5", "Noise-Cancelling Headphones", 129.0, 18, 5),
-        ("P6", "Bluetooth Speaker", 45.0, 3, 8),
-        ("P7", "1080p Webcam", 59.0, 0, 6),
-        ("P8", "Laptop Stand", 29.5, 25, 8),
-        ("P9", "Ergonomic Chair", 189.0, 7, 3),
-        ("P10", "Desk Lamp", 24.0, 2, 6),
-        ("P11", "Portable SSD 1TB", 99.0, 30, 10),
-        ("P12", "34in Ultrawide Monitor", 449.0, 4, 4),
+        ("P5", "Noise-Cancelling Headphones", 129.0, 18, 5, "Audio", "Over-ear Bluetooth headphones with active noise cancelling and 30 hours of playback."),
+        ("P6", "Bluetooth Speaker", 45.0, 3, 8, "Audio", "Pocket-size water-resistant speaker with surprisingly deep sound and 12 hours of music."),
+        ("P7", "1080p Webcam", 59.0, 0, 6, "Video", "Full HD webcam with autofocus and a built-in microphone, ready for calls in seconds."),
+        ("P8", "Laptop Stand", 29.5, 25, 8, "Accessories", "Foldable aluminium stand that lifts your laptop to eye level and keeps it cool."),
+        ("P9", "Ergonomic Chair", 189.0, 7, 3, "Furniture", "Breathable mesh chair with lumbar support and adjustable arms for long working days."),
+        ("P10", "Desk Lamp", 24.0, 2, 6, "Furniture", "Slim LED desk lamp with three colour temperatures and a touch dimmer."),
+        ("P11", "Portable SSD 1TB", 99.0, 30, 10, "Storage", "Pocket-size 1 TB solid state drive with read speeds up to 1000 MB/s."),
+        ("P12", "34in Ultrawide Monitor", 449.0, 4, 4, "Displays", "34 inch curved ultrawide display that replaces two screens and makes games feel wider."),
     ],
     "customers": [
         ("C3", "Tania Akter", "tania@example.com"),
@@ -80,6 +83,20 @@ def _use_demo() -> bool:
     return os.getenv("STORE_DEMO_DATA", default) == "1"
 
 
+def _upgrade(conn: sqlite3.Connection) -> None:
+    """Bring an older store.db up to date without deleting it: add new columns and tables."""
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(products)")}
+    with conn:
+        for column in ("category", "description"):
+            if column not in columns:
+                conn.execute(f"ALTER TABLE products ADD COLUMN {column} TEXT")
+        info = {r[0]: (r[5], r[6]) for r in SAMPLE["products"] + DEMO["products"]}
+        for product_id, (category, description) in info.items():
+            conn.execute("UPDATE products SET category = COALESCE(category, ?), description = COALESCE(description, ?) WHERE id = ?",
+                         (category, description, product_id))
+        conn.execute(CARTS_TABLE)
+
+
 def connect() -> sqlite3.Connection:
     """Open the database file; build and fill the tables if they are not there yet."""
     path = _path()
@@ -94,6 +111,7 @@ def connect() -> sqlite3.Connection:
                 rows = rows + (DEMO[table] if _use_demo() else [])
                 marks = ",".join("?" * len(rows[0]))
                 conn.executemany(f"INSERT INTO {table} VALUES ({marks})", rows)
+    _upgrade(conn)
     return conn
 
 
