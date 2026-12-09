@@ -174,7 +174,7 @@ h1, h2, p { margin: 0; }
 .act.primary:hover { filter: brightness(.95); color: var(--accent-text); }
 .act.danger { color: var(--bad); }
 .act.danger:hover { border-color: var(--bad); color: var(--bad); }
-body.busy .act { opacity: .45; cursor: not-allowed; pointer-events: none; }
+body.busy .act[data-ask] { opacity: .45; cursor: not-allowed; pointer-events: none; }
 .empty-note { color: var(--muted); font-size: 14px; grid-column: 1 / -1; text-align: center; padding: 24px 0; }
 
 .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--bg); color: var(--muted); text-transform: capitalize; }
@@ -191,4 +191,39 @@ body.busy .act { opacity: .45; cursor: not-allowed; pointer-events: none; }
   .layout { grid-template-columns: 1fr; padding: 12px; }
   .chat { min-height: 70vh; }
   .brand p { display: none; }
+}
+
+/* ---- cards drawn inside the chat ---- */
+.chat-cards { align-self: stretch; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.chat-cards .item { box-shadow: var(--shadow); }
+a.product-link { color: inherit; text-decoration: none; display: block; }
+a.product-link:hover { color: var(--accent); }
+
+/* ---- Shopper view ---- */
+.brand { color: inherit; text-decoration: none; }
+.shoplayout { grid-template-columns: minmax(0, 1fr) 340px; }
+.cartbtn { padding: 6px 14px; font-size: 14px; }
+.badge { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 4px; border-radius: 999px; background: var(--accent); color: var(--accent-text); font-size: 12px; text-align: center; }
+.cartpanel { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+.cart-lines { padding: 8px 16px; display: grid; gap: 10px; flex: 1; align-content: start; }
+.cart-line { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.qty { display: flex; align-items: center; gap: 6px; }
+.qty .act { flex: none; width: 26px; height: 26px; padding: 0; }
+.cart-foot { padding: 14px 16px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+.btn.wide { width: 100%; }
+
+.productpage { flex: 1; width: 100%; max-width: 1000px; margin: 0 auto; padding: 24px; overflow-y: auto; }
+.back-link { display: inline-block; margin-bottom: 16px; color: var(--accent); text-decoration: none; font-weight: 600; font-size: 14px; }
+.detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+.detail-picture .picture { height: 100%; min-height: 320px; border-radius: 14px; font-size: 72px; }
+.detail-info { display: flex; flex-direction: column; gap: 12px; justify-content: center; }
+.detail-info h2 { font-size: 28px; letter-spacing: -.02em; }
+.detail-price { font-size: 24px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
+.detail-info p { color: var(--muted); font-size: 16px; line-height: 1.6; }
+.detail-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 9px 16px; border-radius: 999px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); z-index: 10; }
+body.shop { height: 100%; }
+@media (max-width: 1000px) {
+  .shoplayout { grid-template-columns: 1fr; }
+  .detail { grid-template-columns: 1fr; }
 }

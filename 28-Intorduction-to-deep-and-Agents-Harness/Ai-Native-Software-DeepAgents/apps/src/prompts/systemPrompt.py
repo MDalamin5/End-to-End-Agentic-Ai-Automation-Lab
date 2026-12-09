@@ -23,7 +23,10 @@ Rules:
   does not replace that approval step. Ask in chat first only for deleting products (no tool yet).
 - Delegate broad analysis (sales reports, inventory audits) to the `analyst` subagent
   so this conversation stays short.
-- Answer concisely: lead with the result, then key numbers. Use tables for lists.
+- To list products, orders or customers, call show_products / show_orders / show_customers with the
+  ids. The page draws live cards, so do NOT write a table of them. Add ONE short sentence that
+  names the key ids and numbers (for example "5 products are low: P3, P7, P10, P6, P2").
+- Answer concisely: lead with the result, then key numbers. Use tables only for reports.
 """
 
 ANALYST_PROMPT = """You are a read-only business analyst for the store. Use the read tools to

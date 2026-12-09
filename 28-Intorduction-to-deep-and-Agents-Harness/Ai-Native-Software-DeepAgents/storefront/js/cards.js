@@ -41,9 +41,9 @@ export function productCard(p, mode = "owner") {
     </div>`;
 }
 
-export function orderCard(o) {
+export function orderCard(o, mode = "owner") {
   const lines = o.lines.map((l) => `<li>${l.qty} × ${esc(l.name)}</li>`).join("");
-  const buttons = o.status === "pending" ? action("Ship", "ship", o, "primary") + action("Cancel", "cancel", o, "danger") : "";
+  const buttons = mode === "owner" && o.status === "pending" ? action("Ship", "ship", o, "primary") + action("Cancel", "cancel", o, "danger") : "";
   return `<div class="card-body">
       <div class="card-row"><span class="card-title">${esc(o.id)}</span><span class="pill ${esc(o.status)}">${esc(o.status)}</span></div>
       <div class="card-sub">${esc(o.customer_name)}</div>
@@ -79,7 +79,8 @@ function shopperProductCard(p, state) {
 
 // A row of live cards, used inside the chat. `mode` says which buttons products get.
 export function cardsElement(kind, items, mode = "owner") {
-  const draw = { products: (p) => productCard(p, mode), orders: orderCard, customers: customerCard }[kind];
+  if (mode === "shopper" && kind === "customers") return document.createElement("div"); // customers are owner-only
+  const draw = { products: (p) => productCard(p, mode), orders: (o) => orderCard(o, mode), customers: customerCard }[kind];
   const box = document.createElement("div");
   box.className = "chat-cards";
   for (const item of items) {

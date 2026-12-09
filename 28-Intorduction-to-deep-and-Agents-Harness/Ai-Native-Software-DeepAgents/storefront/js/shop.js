@@ -6,6 +6,8 @@ import { startChat, ask, getThreadId } from "./chat.js";
 import { stockState } from "./cards.js";
 
 let cart = { lines: [], count: 0, total: 0 };
+let cartSeq = 0;   // numbers each cart request, so a slow old answer cannot overwrite a newer one
+let screen = 0;    // numbers each screen change, so a slow product fetch cannot draw over a newer screen
 
 // ---------- the cart ----------
 function renderCart() {
@@ -26,9 +28,13 @@ function renderCart() {
 }
 
 export async function loadCart() {
+  const mine = ++cartSeq;
   try {
     const res = await fetch("/api/shop/cart?thread_id=" + encodeURIComponent(getThreadId()));
-    if (res.ok) { cart = await res.json(); renderCart(); }
+    if (res.ok) {
+      const data = await res.json();
+      if (mine === cartSeq) { cart = data; renderCart(); }
+    }
   } catch (err) { console.error("Cart failed:", err); }
 }
 
@@ -42,13 +48,24 @@ function toast(text) {
 
 // Straight to the cart endpoint: a cart moves no stock, so no model call is needed.
 async function changeCart(productId, qty) {
-  const res = await fetch("/api/shop/cart", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ thread_id: getThreadId(), product_id: productId, qty }),
-  });
-  if (!res.ok) { toast((await res.json()).detail || "Could not change the cart"); return; }
-  cart = await res.json(); renderCart();
-  if (qty > 0) toast("Added to cart");
+  const mine = ++cartSeq;
+  try {
+    const res = await fetch("/api/shop/cart", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ thread_id: getThreadId(), product_id: productId, qty }),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));   // the error body may not be JSON
+      toast(typeof body.detail === "string" ? body.detail : "Could not change the cart");
+      return;
+    }
+    const data = await res.json();
+    if (mine === cartSeq) { cart = data; renderCart(); }
+    if (qty > 0) toast("Added to cart");
+  } catch (err) {
+    console.error("Cart failed:", err);
+    toast("Could not reach the shop. Try again.");
+  }
 }
 
 document.addEventListener("click", (e) => {
@@ -57,19 +74,26 @@ document.addEventListener("click", (e) => {
   const step = e.target.closest("[data-pid]");
   if (step) changeCart(step.dataset.pid, Number(step.dataset.delta));
 });
-$("place-order").addEventListener("click", () => { showHome(); ask("Please place my order for everything in my cart."); });
+const WAIT = "The assistant is still answering. Try again in a moment.";
+$("place-order").addEventListener("click", () => {
+  if (!ask("Please place my order for everything in my cart.")) { toast(WAIT); return; }
+  showHome();
+});
 $("cart-toggle").addEventListener("click", () => { showHome(); $("cartpanel").scrollIntoView({ behavior: "smooth" }); });
 
 // ---------- the product page ----------
 async function showProduct(id) {
+  const mine = ++screen;
   $("home").hidden = true; $("product").hidden = false;
   $("product").innerHTML = `<p class="empty-note">Loading…</p>`;
   const res = await fetch("/api/shop/products/" + encodeURIComponent(id));
+  if (mine !== screen) return;   // the shopper already went somewhere else
   if (!res.ok) {
     $("product").innerHTML = `<a class="back-link" href="/shop">← Back to the chat</a><p class="empty-note">We could not find that product.</p>`;
     return;
   }
   const p = await res.json();
+  if (mine !== screen) return;
   const state = stockState(p);
   const label = { ok: "In stock", low: `Only ${p.stock} left`, out: "Out of stock" }[state];
   document.title = p.name + " · Shop";
@@ -88,10 +112,14 @@ async function showProduct(id) {
         </div>
       </div>
     </article>`;
-  $("ask-about").onclick = () => { history.pushState({}, "", "/shop"); route(); ask(`Tell me more about ${p.name} (${p.id}) and show me similar products.`); };
+  $("ask-about").onclick = () => {
+    if (!ask(`Tell me more about ${p.name} (${p.id}) and show me similar products.`)) { toast(WAIT); return; }
+    history.pushState({}, "", "/shop"); route();
+  };
 }
 
 function showHome() {
+  screen++;
   if (location.pathname !== "/shop") history.pushState({}, "", "/shop");
   $("product").hidden = true; $("home").hidden = false;
   document.title = "Shop";
@@ -100,7 +128,7 @@ function showHome() {
 // ---------- a tiny router: /shop is home, /product/ID is the product page ----------
 function route() {
   const m = location.pathname.match(/^\/product\/([^/]+)/);
-  if (m) showProduct(decodeURIComponent(m[1])); else { $("product").hidden = true; $("home").hidden = false; document.title = "Shop"; }
+  if (m) showProduct(decodeURIComponent(m[1])); else { screen++; $("product").hidden = true; $("home").hidden = false; document.title = "Shop"; }
 }
 document.addEventListener("click", (e) => {
   const link = e.target.closest("a.product-link, a.back-link, #home-link");
@@ -117,6 +145,5 @@ startChat({
   cardMode: "shopper",
   onDone: loadCart,     // the agent may have changed the cart
 });
-$("messages").addEventListener("click", () => {});  // (cards' buttons are handled by the page-wide click handler above)
 route();
 loadCart();

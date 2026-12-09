@@ -92,6 +92,14 @@ shadow. Status is never colour alone: low stock and order status have text label
 - The page is split into ES modules in `storefront/js/`: helpers, markdown, cards, snapshot, chat, main.
 - Demo data (`DEMO` in `apps/src/tools/db.py`) is added only for the real console. Tests and evals use the small seed because their expected numbers depend on it. Set `STORE_DEMO_DATA=1/0` to force. Delete `apps/store.db` once to reseed.
 
+## 5b. Chat cards and the Shopper view (added later)
+
+- **Chat cards.** The agent calls a Display tool (`show_products`, `show_orders`, `show_customers`). The server sends a `cards` event built from live database rows and the page draws cards in the chat. The agent writes only one short sentence.
+- **Shopper view** at `/shop`: its own chat with a separate, restricted agent (`/api/shop/chat`), a cart panel, and a full product page at `/product/<id>` (one page, small client-side router, the chat is kept when you open a product).
+- **Cart** is stored per thread. The Add to cart button calls `/api/shop/cart` directly (a cart moves no stock, so no model call or approval). This is the one deliberate exception to "card buttons go through the chat". **Place order** still goes through the agent and makes a pending order.
+- **Safety.** The Shopper agent is built with only look, show, cart and place-order tools. It has no price, stock, cancel, customer or sales tool.
+- Old `store.db` files are upgraded in place (new `category`, `description` columns and a `carts` table).
+
 ## 6. Out of scope
 
 Login or multiple users, a chat history sidebar (the agent remembers the thread, the page does not

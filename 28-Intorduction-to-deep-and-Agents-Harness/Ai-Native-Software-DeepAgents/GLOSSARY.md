@@ -56,6 +56,15 @@ A Tool the agent uses to show things rather than to change them. It makes live c
 **Chat card**
 A card drawn inside the chat by a Display tool. Same look as a Store Snapshot card, but it appears in the conversation.
 
+**Cart**
+A Shopper's basket of products. Adding to a cart does not take anything off the shelf; only an order does. A cart belongs to one thread.
+
+**Place order**
+The Shopper's request to turn the cart into a pending order. No payment is taken; the Owner ships it later.
+
+**Product page**
+The full-page view of one product (big picture, price, stock, description, Add to cart), opened by clicking a product card in the Shopper view.
+
 **Thread**
 One conversation with the agent and its memory. "New chat" starts a fresh thread.
 

@@ -132,13 +132,15 @@ async function run(url, body, turn) {
 }
 
 // Send a sentence to the agent. Used by the composer and by the card buttons.
+// Returns true if it was sent, false if the agent is busy (callers can tell the user).
 export function ask(text) {
   text = text.trim();
-  if (!text || busy) return;
+  if (!text || busy) return false;
   run(cfg.chatUrl, { message: text, thread_id: threadId }, newTurn(text));
+  return true;
 }
 
-// options: { chatUrl, resumeUrl, threadKey, defaultThread, onDone, cardMode, onCart }
+// options: { chatUrl, resumeUrl, threadKey, defaultThread, onDone, cardMode }
 export function startChat(options) {
   cfg = options;
   threadId = localStorage.getItem(cfg.threadKey) || cfg.defaultThread;
