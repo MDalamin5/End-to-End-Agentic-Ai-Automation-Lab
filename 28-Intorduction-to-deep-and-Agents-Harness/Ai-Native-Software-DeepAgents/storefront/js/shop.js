@@ -14,9 +14,10 @@ const view = { category: "", q: "", sort: "" };   // what the browse page is sho
 
 const WAIT = "The assistant is still answering. Try again in a moment.";
 let toastTimer;
-function toast(text) {
+function toast(text, link) {   // link: optional { href, label } shown after the text
   const t = $("toast");
-  t.textContent = text; t.hidden = false;
+  t.innerHTML = esc(text) + (link ? ` <a href="${esc(link.href)}" data-route>${esc(link.label)}</a>` : "");
+  t.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (t.hidden = true), 2600);
 }
@@ -69,7 +70,7 @@ async function changeCart(productId, qty) {
     }
     const data = await res.json();
     if (mine === cartSeq) { cart = data; renderCart(); }
-    if (qty > 0) toast(qty === 1 ? "Added to cart" : `Added ${qty} to cart`);
+    if (qty > 0) toast(qty === 1 ? "Added to cart" : `Added ${qty} to cart`, { href: "/cart", label: "View cart" });
   } catch (err) {
     console.error("Cart failed:", err);
     toast("Could not reach the shop. Try again.");
@@ -173,7 +174,19 @@ async function showProduct(id) {
   }
 }
 
+let viewing = null;   // the product on the product page, so the assistant can be told about it
+
+// One short line telling the assistant what the shopper is looking at, so "add this" or "is it any good?" works.
+function pageContext() {
+  if (!$("product").hidden && viewing) return `Viewing product ${viewing.id} "${viewing.name}", ${money(viewing.price)}, ${viewing.stock} in stock`;
+  if (!$("cartpage").hidden) return `Viewing the cart page: ${cart.count} item(s), total ${money(cart.total)}`;
+  if (!$("checkout").hidden) return "On the checkout page";
+  if (!$("home").hidden) return view.category || view.q ? `Browsing the shop${view.category ? ", category " + view.category : ""}${view.q ? ', searching "' + view.q + '"' : ""}` : "Browsing the shop home page";
+  return "";
+}
+
 function drawProduct(p) {
+  viewing = p;
   const state = stockState(p), pct = salePct(p);
   document.title = p.name + " · Shop";
   const stockText = { ok: `<span class="pill ok">In stock</span> Ships in 1–2 days`, low: `<span class="pill low">Only ${p.stock} left</span> Order soon`, out: `<span class="pill out">Out of stock</span>` }[state];
@@ -323,6 +336,7 @@ startChat({
   threadKey: "shop_thread_id", defaultThread: "shop-" + Date.now(),
   cardMode: "shopper",
   onDone: loadCart,     // the agent may have changed the cart
+  getContext: pageContext,
 });
 setAssistant(innerWidth > 1000);   // docked open on wide screens, a drawer on small ones
 route();

@@ -221,11 +221,12 @@ a { color: inherit; }
 @keyframes bump { 40% { transform: scale(1.35); } }
 
 .shopframe { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 1500px; margin: 0 auto; padding: 20px 24px 48px; align-items: start; }
-body.ai-open .shopframe { grid-template-columns: minmax(0, 1fr) 400px; }
+body.ai-open .shopframe { grid-template-columns: 400px minmax(0, 1fr); }   /* chat on the left, the shop on the right */
 .screen[hidden] { display: none; }
 .screens { min-width: 0; }
 
-.assistant { display: none; flex-direction: column; position: sticky; top: 72px; height: calc(100vh - 92px); min-height: 0; }
+.assistant { display: none; flex-direction: column; position: sticky; top: 76px; height: calc(100vh - 92px); height: calc(100dvh - 92px); min-height: 0; overflow: hidden; order: -1; }
+.assistant .composer { flex: none; }
 body.ai-open .assistant { display: flex; }
 .assistant-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); gap: 8px; }
 .assistant-head .status { display: flex; margin-top: 2px; font-size: 12px; }
@@ -312,6 +313,7 @@ body.ai-open .assistant { display: flex; }
 .donebox { width: 100%; text-align: left; display: grid; gap: 8px; background: var(--bg); border-radius: 12px; padding: 14px; }
 .tick { width: 56px; height: 56px; border-radius: 50%; background: var(--ok-bg); color: var(--ok); display: grid; place-items: center; font-size: 28px; font-weight: 700; animation: pop .4s ease; }
 @keyframes pop { from { transform: scale(.4); opacity: 0; } }
+.toast a { color: inherit; font-weight: 700; text-decoration: underline; margin-left: 8px; }
 .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 9px 16px; border-radius: 999px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); z-index: 40; }
 
 @media (max-width: 1000px) {
@@ -327,4 +329,12 @@ body.ai-open .assistant { display: flex; }
   .cart-row { grid-template-columns: 56px 1fr auto; }
   .cart-row .line-total { grid-column: 2 / -1; text-align: left; }
 }
+/* Cards inside the narrow chat panel are compact rows (picture left, details right), so several fit on screen. */
+.assistant .chat-cards { grid-template-columns: 1fr; gap: 8px; }
+.assistant .chat-cards .item.product { flex-direction: row; }
+.assistant .chat-cards .picture-wrap { flex: 0 0 86px; display: flex; }
+.assistant .chat-cards .picture { width: 100%; height: auto; min-height: 100px; font-size: 22px; }
+.assistant .chat-cards .card-body { padding: 8px 10px; gap: 2px; min-width: 0; }
+.assistant .chat-cards .card-actions { padding-top: 4px; }
+.assistant .chat-cards .tag { top: 4px; left: 4px; font-size: 10px; padding: 1px 5px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

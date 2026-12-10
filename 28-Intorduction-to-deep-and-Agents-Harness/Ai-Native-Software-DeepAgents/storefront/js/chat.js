@@ -136,11 +136,11 @@ async function run(url, body, turn) {
 export function ask(text) {
   text = text.trim();
   if (!text || busy) return false;
-  run(cfg.chatUrl, { message: text, thread_id: threadId }, newTurn(text));
+  run(cfg.chatUrl, { message: text, thread_id: threadId, context: cfg.getContext ? cfg.getContext() : "" }, newTurn(text));
   return true;
 }
 
-// options: { chatUrl, resumeUrl, threadKey, defaultThread, onDone, cardMode }
+// options: { chatUrl, resumeUrl, threadKey, defaultThread, onDone, cardMode, getContext }   (getContext is optional)
 export function startChat(options) {
   cfg = options;
   threadId = localStorage.getItem(cfg.threadKey) || cfg.defaultThread;

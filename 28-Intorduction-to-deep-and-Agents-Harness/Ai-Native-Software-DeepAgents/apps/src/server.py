@@ -25,6 +25,7 @@ PAGE_DIR = Path(__file__).resolve().parents[2] / "storefront"
 class ChatRequest(BaseModel):
     message: str
     thread_id: str = "owner-1"
+    context: str = ""   # Shopper view only: what page the shopper is looking at, so "this" has a meaning
 
 
 class CartChange(BaseModel):
@@ -104,7 +105,9 @@ def create_app(agent=None, shopper_agent=None) -> FastAPI:
         who = shopper_agent
         if who is None:  # built only when first needed, so the owner console and tests do not load it
             from .graph.shopper_agent import shopper_agent as who
-        agent_input = {"messages": [{"role": "user", "content": req.message}]}
+        page = " ".join(req.context.split())[:200]   # one short plain line, whatever the browser sent
+        content = f"[Page context: {page}]\n{req.message}" if page else req.message
+        agent_input = {"messages": [{"role": "user", "content": content}]}
         return StreamingResponse(stream_events(agent_input, req.thread_id, who), media_type="text/event-stream")
 
     @app.get("/api/snapshot")

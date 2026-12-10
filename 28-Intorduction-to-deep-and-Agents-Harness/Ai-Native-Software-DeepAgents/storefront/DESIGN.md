@@ -108,6 +108,11 @@ shadow. Status is never colour alone: low stock and order status have text label
 - Orders keep their delivery address in a `shipments` table; the owner sees it on order cards. Orders from one email share one customer.
 - Older `store.db` files gain `compare_at`, `reviews` and `shipments` in place.
 
+## 5d. Layout and page context (added later)
+
+- Chat on the **left**, the shop on the right (`order: -1` in CSS; the page content still comes first in the HTML). Cards inside the chat are compact rows so several fit in the narrow panel.
+- **Page context.** Each shopper message carries a short line about the current page (`Viewing product P6 "Bluetooth Speaker"...`). The server turns it into a first line `[Page context: ...]` (flattened to one line, 200 characters at most) and the shopper prompt tells the agent it is from the website, not typed by the customer. This is what makes "add this to my cart" work.
+
 ## 6. Out of scope
 
 Login or multiple users, a chat history sidebar (the agent remembers the thread, the page does not
