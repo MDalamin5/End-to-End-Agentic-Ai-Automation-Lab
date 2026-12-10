@@ -100,6 +100,14 @@ shadow. Status is never colour alone: low stock and order status have text label
 - **Safety.** The Shopper agent is built with only look, show, cart and place-order tools. It has no price, stock, cancel, customer or sales tool.
 - Old `store.db` files are upgraded in place (new `category`, `description` columns and a `carts` table).
 
+## 5c. A shop that feels real (added later)
+
+- `/shop` is a browsable catalogue (hero, category chips, search, sort), not only a chat. The assistant is docked on the right (a drawer on small screens) and stays alive while you move between `/shop`, `/product/<id>`, `/cart` and `/checkout`.
+- Product pages show rating and reviews, sale price, a quantity box and related products. Ratings are the average of the `reviews` table (demo data only).
+- **Checkout is a form that calls `/api/shop/checkout` directly**, not the model: a form with a name and address should not pass through an LLM. The chat's `place_order` tool and the form share one function (`tools/checkout.py`), so the stock check and audit log apply to both. This replaces the earlier "Place order always goes through the agent" decision.
+- Orders keep their delivery address in a `shipments` table; the owner sees it on order cards. Orders from one email share one customer.
+- Older `store.db` files gain `compare_at`, `reviews` and `shipments` in place.
+
 ## 6. Out of scope
 
 Login or multiple users, a chat history sidebar (the agent remembers the thread, the page does not

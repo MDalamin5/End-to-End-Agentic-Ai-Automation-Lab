@@ -73,6 +73,7 @@ def test_the_shop_pages_are_served():
 
     assert client.get("/shop").status_code == 200
     assert client.get("/product/P3").status_code == 200
+    assert client.get("/cart").status_code == 200 and client.get("/checkout").status_code == 200
 
 
 # ---- cycle 2: the cart (direct endpoints; a cart never touches stock or orders) ----
@@ -218,3 +219,121 @@ def test_the_shop_chat_talks_to_the_shopper_agent_not_the_owner_agent():
 
     assert owner.calls == [] and len(shopper.calls) == 1
     assert shopper.calls[0][1]["configurable"]["thread_id"] == "s-9"
+
+
+# ---- cycle 4: a browsable catalogue and a richer product page ----
+
+def catalogue(shop, **params):
+    return shop.get("/api/shop/products", params=params).json()
+
+
+def ids(data):
+    return [p["id"] for p in data["products"]]
+
+
+def test_the_catalogue_lists_every_product_and_the_categories_with_counts(demo):
+    data = catalogue(TestClient(create_app(FakeAgent())))
+
+    assert len(data["products"]) == 12
+    cats = {c["name"]: c["count"] for c in data["categories"]}
+    assert cats["Audio"] == 2 and cats["Displays"] == 2 and sum(cats.values()) == 12
+    assert [c["name"] for c in data["categories"]] == sorted(cats)
+
+
+def test_the_catalogue_can_be_filtered_by_category_and_searched(demo):
+    shop = TestClient(create_app(FakeAgent()))
+
+    assert ids(catalogue(shop, category="Audio")) == ["P5", "P6"]
+    assert ids(catalogue(shop, q="MONITOR")) == ["P4", "P12"]            # case does not matter
+    assert ids(catalogue(shop, q="lamp", category="Furniture")) == ["P10"]
+    assert catalogue(shop, q="zzz")["products"] == []
+
+
+def test_the_catalogue_can_be_sorted(demo):
+    shop = TestClient(create_app(FakeAgent()))
+    prices = [p["price"] for p in catalogue(shop, sort="price_asc")["products"]]
+
+    assert prices == sorted(prices)
+    assert [p["price"] for p in catalogue(shop, sort="price_desc")["products"]] == sorted(prices, reverse=True)
+    best = catalogue(shop, sort="rating")["products"]
+    rated = [p["rating"] for p in best if p["rating"] is not None]
+    assert rated == sorted(rated, reverse=True) and best[0]["rating"] is not None
+
+
+def test_a_product_page_has_rating_reviews_a_sale_price_and_related_products(demo):
+    p = TestClient(create_app(FakeAgent())).get("/api/shop/products/P5").json()
+
+    assert p["rating"] is not None and p["rating_count"] == len(p["reviews"]) >= 2
+    assert {"author", "stars", "title", "body"} <= set(p["reviews"][0])
+    assert (p["price"], p["compare_at"]) == (129.0, 159.0)
+    assert p["related"] and all(r["category"] == "Audio" and r["id"] != "P5" for r in p["related"])
+
+
+def test_a_product_without_reviews_has_no_rating():
+    p = TestClient(create_app(FakeAgent())).get("/api/shop/products/P1").json()
+
+    assert p["rating"] is None and p["rating_count"] == 0 and p["reviews"] == []
+
+
+# ---- cycle 5: checkout (a form, still no payment) ----
+
+FORM = {"thread_id": "s-1", "name": "Ana Test", "email": "ana@example.com", "address": "12 Lake Road, Dhaka"}
+
+
+def checkout(shop, **changes):
+    return shop.post("/api/shop/checkout", json={**FORM, **changes})
+
+
+def test_checkout_makes_a_pending_order_for_the_person_and_empties_the_cart(shop):
+    add(shop, "P1", 2); add(shop, "P4")
+    res = checkout(shop)
+    order = next(o for o in shop.get("/api/snapshot").json()["orders"] if o["id"] == "O1004")
+
+    assert res.status_code == 200
+    assert res.json()["order_id"] == "O1004" and res.json()["total"] == round(2 * 19.99 + 249.0, 2)
+    assert (order["status"], order["customer_name"], order["ship_to"]) == ("pending", "Ana Test", "12 Lake Road, Dhaka")
+    assert cart(shop)["lines"] == []
+    stock = {p["id"]: p["stock"] for p in shop.get("/api/snapshot").json()["products"]}
+    assert stock["P1"] == 42  # stock moves only when the owner ships
+
+
+def test_the_same_email_is_the_same_customer(shop):
+    add(shop, "P1"); checkout(shop)
+    add(shop, "P1"); checkout(shop)
+    customers = [c for c in shop.get("/api/snapshot").json()["customers"] if c["email"] == "ana@example.com"]
+
+    assert len(customers) == 1 and customers[0]["orders"] == 2
+
+
+def test_typing_someone_elses_email_does_not_file_the_order_under_them(shop):
+    add(shop, "P1")
+    checkout(shop, name="Eve", email="rafi@example.com")   # rafi@example.com is customer C1, Rafi Ahmed
+    snap = shop.get("/api/snapshot").json()
+    order = next(o for o in snap["orders"] if o["id"] == "O1004")
+    rafi = next(c for c in snap["customers"] if c["id"] == "C1")
+
+    assert order["customer_name"] == "Eve" and rafi["orders"] == 2   # Rafi still has only his own two
+
+
+@pytest.mark.parametrize("changes", [{"name": " "}, {"email": "not-an-email"}, {"email": "a@@b"}, {"email": "a@b"}, {"address": ""}])
+def test_checkout_needs_a_name_a_real_looking_email_and_an_address(shop, changes):
+    add(shop, "P1")
+    res = checkout(shop, **changes)
+
+    assert res.status_code == 422
+    assert cart(shop)["count"] == 1  # nothing was ordered
+
+
+def test_checkout_with_an_empty_cart_is_refused(shop):
+    res = checkout(shop)
+    assert res.status_code == 409 and "empty" in res.json()["detail"].lower()
+
+
+def test_checkout_is_refused_if_stock_ran_out_and_the_cart_is_kept(shop):
+    from src.tools import store
+    add(shop, "P2", 6)
+    store.adjust_stock.invoke({"product_id": "P2", "delta": -5})
+    res = checkout(shop)
+
+    assert res.status_code == 409 and "Mechanical Keyboard" in res.json()["detail"]
+    assert cart(shop)["count"] == 6

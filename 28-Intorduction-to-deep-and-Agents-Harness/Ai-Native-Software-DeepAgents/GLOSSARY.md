@@ -60,7 +60,16 @@ A card drawn inside the chat by a Display tool. Same look as a Store Snapshot ca
 A Shopper's basket of products. Adding to a cart does not take anything off the shelf; only an order does. A cart belongs to one thread.
 
 **Place order**
-The Shopper's request to turn the cart into a pending order. No payment is taken; the Owner ships it later.
+Turning a cart into a pending order, either by filling in the checkout form or by asking the assistant. Both use the same steps. No payment is taken; the Owner ships it later.
+
+**Checkout**
+The form where a Shopper gives a name, email and delivery address to place an order. Orders from the same email belong to the same customer.
+
+**Review**
+A star rating and short comment about a product. A product's rating is the average of its reviews.
+
+**Sale price**
+A product's current price shown beside a higher "was" price, with a percentage off.
 
 **Product page**
 The full-page view of one product (big picture, price, stock, description, Add to cart), opened by clicking a product card in the Shopper view.

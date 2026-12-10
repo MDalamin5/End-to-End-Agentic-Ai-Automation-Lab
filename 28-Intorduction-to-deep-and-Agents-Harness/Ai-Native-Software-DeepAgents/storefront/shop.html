@@ -7,28 +7,95 @@
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body class="shop">
-  <header class="topbar">
-    <a class="brand" href="/shop" id="home-link">
+  <header class="shopbar">
+    <a class="brand" href="/shop" data-route>
       <span class="logo" aria-hidden="true"></span>
-      <div><h1>Shop</h1><p>Ask for anything. The assistant shows you the products.</p></div>
+      <div><h1>Shop</h1></div>
     </a>
-    <div class="topbar-right">
-      <span class="status" id="status"><span class="dot"></span><span id="status-text">Ready</span></span>
-      <button class="btn ghost" id="new-chat" type="button">New chat</button>
-      <button class="btn cartbtn" id="cart-toggle" type="button">Cart <span class="badge" id="cart-count">0</span></button>
+    <form class="searchbox" id="search-form" role="search">
+      <input id="shop-search" type="search" placeholder="Search products" aria-label="Search products" autocomplete="off">
+    </form>
+    <div class="shopbar-right">
+      <button class="btn ghost aibtn" id="ai-toggle" type="button" aria-pressed="false">✦ Ask AI</button>
+      <a class="cartbtn" href="/cart" data-route aria-label="Open your cart">
+        <span aria-hidden="true">🛒</span> Cart <span class="badge" id="cart-count">0</span>
+      </a>
     </div>
   </header>
 
-  <main class="layout shoplayout" id="home">
-    <section class="chat card" aria-label="Chat with the shop assistant">
+  <div class="shopframe">
+    <div class="screens">
+      <!-- HOME: hero + browsable catalogue -->
+      <section class="screen" id="home">
+        <div class="hero">
+          <div>
+            <h2>Everything for a better desk</h2>
+            <p>Browse the shelves, or just tell the assistant what you need and it will show you real products.</p>
+            <div class="hero-actions">
+              <a class="btn primary" href="#catalogue" id="browse-all">Browse all</a>
+              <button class="btn" type="button" id="hero-ask">✦ Ask the assistant</button>
+            </div>
+          </div>
+        </div>
+        <div class="toolbar-shop" id="catalogue">
+          <div class="filters" id="cats" aria-label="Categories"></div>
+          <label class="sortbox">Sort
+            <select id="sort">
+              <option value="">Featured</option>
+              <option value="price_asc">Price: low to high</option>
+              <option value="price_desc">Price: high to low</option>
+              <option value="rating">Best rated</option>
+              <option value="name">Name</option>
+            </select>
+          </label>
+        </div>
+        <p class="muted result-count" id="result-count" aria-live="polite"></p>
+        <div class="grid shopgrid" id="grid"></div>
+      </section>
+
+      <!-- PRODUCT -->
+      <section class="screen" id="product" hidden></section>
+
+      <!-- CART -->
+      <section class="screen" id="cartpage" hidden></section>
+
+      <!-- CHECKOUT -->
+      <section class="screen" id="checkout" hidden>
+        <a class="back-link" href="/cart" data-route>← Back to cart</a>
+        <h2 class="page-title">Checkout</h2>
+        <div class="checkout-grid">
+          <form class="card formcard" id="checkout-form" novalidate>
+            <h3>Delivery details</h3>
+            <label>Full name<input name="name" autocomplete="name" required></label>
+            <label>Email<input name="email" type="email" autocomplete="email" required></label>
+            <label>Delivery address<textarea name="address" rows="3" autocomplete="street-address" required></textarea></label>
+            <p class="form-error" id="checkout-error" role="alert" hidden></p>
+            <button class="btn primary wide" id="checkout-submit" type="submit">Place order</button>
+            <p class="note">This is a demo store: no payment is taken and nothing is really shipped.</p>
+          </form>
+          <aside class="card summarycard" id="checkout-summary" aria-label="Order summary"></aside>
+        </div>
+      </section>
+
+      <!-- ORDER PLACED -->
+      <section class="screen" id="done" hidden></section>
+    </div>
+
+    <!-- The AI assistant, docked beside every screen -->
+    <aside class="assistant card" id="assistant" aria-label="Shop assistant">
+      <div class="assistant-head">
+        <div><strong>✦ Shop assistant</strong><span class="status" id="status"><span class="dot"></span><span id="status-text">Ready</span></span></div>
+        <div><button class="btn ghost" id="new-chat" type="button">New chat</button>
+        <button class="btn ghost close-ai" id="ai-close" type="button" aria-label="Close assistant">✕</button></div>
+      </div>
       <div class="messages" id="messages" aria-live="polite">
         <div class="empty" id="empty">
           <h2>What are you looking for?</h2>
-          <p>Describe it in your own words. You will see real products, live prices and stock.</p>
+          <p>Describe it in your own words. You will see real products with live prices and stock.</p>
           <div class="chips">
             <button class="chip" data-ask type="button">Show me your monitors</button>
-            <button class="chip" data-ask type="button">I need something for better sound under $50</button>
-            <button class="chip" data-ask type="button">What do you have for a home office desk?</button>
+            <button class="chip" data-ask type="button">I need better sound under $50</button>
+            <button class="chip" data-ask type="button">What do you have for a home office?</button>
             <button class="chip" data-ask type="button">Show me what is almost sold out</button>
           </div>
         </div>
@@ -37,22 +104,10 @@
         <textarea id="input" rows="1" placeholder="Tell the assistant what you want..." aria-label="Message"></textarea>
         <button class="btn primary" id="send" type="submit">Send</button>
       </form>
-    </section>
-
-    <aside class="cartpanel card" id="cartpanel" aria-label="Your cart">
-      <div class="card-head"><h2>Your cart</h2></div>
-      <div id="cart-lines" class="cart-lines"></div>
-      <div class="cart-foot">
-        <div class="card-row"><span>Total</span><strong id="cart-total">$0.00</strong></div>
-        <button class="btn primary wide" id="place-order" type="button">Place order</button>
-        <p class="note">No payment is taken. The store ships your order later.</p>
-      </div>
     </aside>
-  </main>
+  </div>
 
-  <main class="productpage" id="product" hidden></main>
   <div class="toast" id="toast" role="status" hidden></div>
-
   <script type="module" src="/static/js/shop.js"></script>
 </body>
 </html>

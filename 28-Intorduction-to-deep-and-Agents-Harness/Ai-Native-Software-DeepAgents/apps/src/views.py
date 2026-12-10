@@ -18,12 +18,54 @@ def _pick(rows: list[dict], ids: list[str] | None) -> list[dict]:
 
 
 def products(ids: list[str] | None = None) -> list[dict]:
-    return _pick(db.query(f"SELECT * FROM products ORDER BY {_BY_NUMBER}"), ids)
+    """Products with their star rating (the average of the reviews, or None if there are none)."""
+    rows = db.query(
+        "SELECT p.*, ROUND(AVG(r.stars), 1) AS rating, COUNT(r.stars) AS rating_count "
+        "FROM products p LEFT JOIN reviews r ON r.product_id = p.id GROUP BY p.id "
+        f"ORDER BY {_BY_NUMBER.replace('id', 'p.id')}")
+    return _pick(rows, ids)
 
 
 def product(product_id: str) -> dict | None:
     rows = products([product_id])
     return rows[0] if rows else None
+
+
+def product_page(product_id: str) -> dict | None:
+    """Everything the product page shows: the product, its reviews and a few related products."""
+    found = product(product_id)
+    if not found:
+        return None
+    reviews = db.query("SELECT author, stars, title, body FROM reviews WHERE product_id = ? ORDER BY rowid DESC", (product_id,))
+    same = [p for p in products() if p["category"] == found["category"] and p["id"] != product_id]
+    same.sort(key=lambda p: p["stock"] == 0)  # things you can buy first
+    return {**found, "reviews": reviews, "related": same[:4]}
+
+
+SORTS = {
+    "price_asc": lambda p: p["price"],
+    "price_desc": lambda p: -p["price"],
+    "name": lambda p: p["name"].lower(),
+    "rating": lambda p: -(p["rating"] or 0),
+}
+
+
+def catalogue(category: str = "", q: str = "", sort: str = "") -> dict:
+    """The browse page: products filtered by category and search words, sorted, plus the category list.
+    The category list always counts ALL products, so the filter chips do not shrink while you filter."""
+    every = products()
+    counts: dict[str, int] = {}
+    for p in every:
+        p["category"] = p["category"] or "Other"   # an old row without a category still gets browsed
+        p["description"] = p["description"] or ""
+        counts[p["category"]] = counts.get(p["category"], 0) + 1
+    words = q.lower().split()
+    found = [p for p in every
+             if (not category or p["category"] == category)
+             and all(w in f"{p['name']} {p['category']} {p['description']}".lower() for w in words)]
+    if sort in SORTS:
+        found.sort(key=SORTS[sort])  # stable: ties keep the id order
+    return {"products": found, "categories": [{"name": n, "count": counts[n]} for n in sorted(counts)]}
 
 
 def customers(ids: list[str] | None = None) -> list[dict]:
@@ -36,10 +78,12 @@ def customers(ids: list[str] | None = None) -> list[dict]:
 def orders(ids: list[str] | None = None) -> list[dict]:
     names = {p["id"]: p["name"] for p in products()}
     customer_names = {c["id"]: c["name"] for c in customers()}
+    ship_to = {r["order_id"]: r["address"] for r in db.query("SELECT order_id, address FROM shipments")}
     rows = []
     for o in list_orders.invoke({}):  # same numbers the agent sees; we add what a card shows
         lines = [{"product_id": pid, "name": names.get(pid, pid), "qty": qty} for pid, qty in o["items"].items()]
-        rows.append({**o, "customer_name": customer_names.get(o["customer"], o["customer"]), "lines": lines})
+        rows.append({**o, "customer_name": customer_names.get(o["customer"], o["customer"]),
+                     "lines": lines, "ship_to": ship_to.get(o["id"])})
     return _pick(rows, ids)
 
 

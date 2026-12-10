@@ -18,7 +18,7 @@ def _path() -> Path:
 
 
 SCHEMA = """
-CREATE TABLE products    (id TEXT PRIMARY KEY, name TEXT, price REAL, stock INTEGER, reorder_at INTEGER, category TEXT, description TEXT);
+CREATE TABLE products    (id TEXT PRIMARY KEY, name TEXT, price REAL, stock INTEGER, reorder_at INTEGER, category TEXT, description TEXT, compare_at REAL);
 CREATE TABLE customers   (id TEXT PRIMARY KEY, name TEXT, email TEXT);
 CREATE TABLE orders      (id TEXT PRIMARY KEY, customer_id TEXT, status TEXT);
 CREATE TABLE order_items (order_id TEXT, product_id TEXT, qty INTEGER);
@@ -26,13 +26,17 @@ CREATE TABLE order_items (order_id TEXT, product_id TEXT, qty INTEGER);
 
 # A shopper's basket. One row per (conversation, product). Kept apart from orders until checkout.
 CARTS_TABLE = "CREATE TABLE IF NOT EXISTS carts (thread_id TEXT, product_id TEXT, qty INTEGER, PRIMARY KEY (thread_id, product_id))"
+# What shoppers wrote about a product, and where an online order is going. Both are created in place
+# for older store.db files (see _upgrade), so no one has to delete their database.
+REVIEWS_TABLE = "CREATE TABLE IF NOT EXISTS reviews (product_id TEXT, author TEXT, stars INTEGER, title TEXT, body TEXT)"
+SHIPMENTS_TABLE = "CREATE TABLE IF NOT EXISTS shipments (order_id TEXT PRIMARY KEY, name TEXT, email TEXT, address TEXT)"
 
 SAMPLE = {
     "products": [
-        ("P1", "Wireless Mouse", 19.99, 42, 10, "Accessories", "A comfortable 2.4 GHz wireless mouse with a quiet click and a battery that lasts about a year."),
-        ("P2", "Mechanical Keyboard", 79.0, 6, 10, "Accessories", "Full-size keyboard with tactile mechanical switches, a sturdy metal plate and white backlight."),
-        ("P3", "USB-C Hub", 34.5, 0, 5, "Accessories", "Seven ports in one slim hub: HDMI, USB-A, SD card reader and 100 W pass-through charging."),
-        ("P4", "27in Monitor", 249.0, 12, 4, "Displays", "27 inch 1440p IPS monitor with thin bezels and an adjustable stand. Sharp and easy on the eyes."),
+        ("P1", "Wireless Mouse", 19.99, 42, 10, "Accessories", "A comfortable 2.4 GHz wireless mouse with a quiet click and a battery that lasts about a year.", None),
+        ("P2", "Mechanical Keyboard", 79.0, 6, 10, "Accessories", "Full-size keyboard with tactile mechanical switches, a sturdy metal plate and white backlight.", None),
+        ("P3", "USB-C Hub", 34.5, 0, 5, "Accessories", "Seven ports in one slim hub: HDMI, USB-A, SD card reader and 100 W pass-through charging.", None),
+        ("P4", "27in Monitor", 249.0, 12, 4, "Displays", "27 inch 1440p IPS monitor with thin bezels and an adjustable stand. Sharp and easy on the eyes.", None),
     ],
     "customers": [
         ("C1", "Rafi Ahmed", "rafi@example.com"),
@@ -48,14 +52,14 @@ SAMPLE = {
 # their expected numbers (low-stock list, revenue...) depend on it.
 DEMO = {
     "products": [
-        ("P5", "Noise-Cancelling Headphones", 129.0, 18, 5, "Audio", "Over-ear Bluetooth headphones with active noise cancelling and 30 hours of playback."),
-        ("P6", "Bluetooth Speaker", 45.0, 3, 8, "Audio", "Pocket-size water-resistant speaker with surprisingly deep sound and 12 hours of music."),
-        ("P7", "1080p Webcam", 59.0, 0, 6, "Video", "Full HD webcam with autofocus and a built-in microphone, ready for calls in seconds."),
-        ("P8", "Laptop Stand", 29.5, 25, 8, "Accessories", "Foldable aluminium stand that lifts your laptop to eye level and keeps it cool."),
-        ("P9", "Ergonomic Chair", 189.0, 7, 3, "Furniture", "Breathable mesh chair with lumbar support and adjustable arms for long working days."),
-        ("P10", "Desk Lamp", 24.0, 2, 6, "Furniture", "Slim LED desk lamp with three colour temperatures and a touch dimmer."),
-        ("P11", "Portable SSD 1TB", 99.0, 30, 10, "Storage", "Pocket-size 1 TB solid state drive with read speeds up to 1000 MB/s."),
-        ("P12", "34in Ultrawide Monitor", 449.0, 4, 4, "Displays", "34 inch curved ultrawide display that replaces two screens and makes games feel wider."),
+        ("P5", "Noise-Cancelling Headphones", 129.0, 18, 5, "Audio", "Over-ear Bluetooth headphones with active noise cancelling and 30 hours of playback.", 159.0),
+        ("P6", "Bluetooth Speaker", 45.0, 3, 8, "Audio", "Pocket-size water-resistant speaker with surprisingly deep sound and 12 hours of music.", 59.0),
+        ("P7", "1080p Webcam", 59.0, 0, 6, "Video", "Full HD webcam with autofocus and a built-in microphone, ready for calls in seconds.", None),
+        ("P8", "Laptop Stand", 29.5, 25, 8, "Accessories", "Foldable aluminium stand that lifts your laptop to eye level and keeps it cool.", 39.0),
+        ("P9", "Ergonomic Chair", 189.0, 7, 3, "Furniture", "Breathable mesh chair with lumbar support and adjustable arms for long working days.", None),
+        ("P10", "Desk Lamp", 24.0, 2, 6, "Furniture", "Slim LED desk lamp with three colour temperatures and a touch dimmer.", None),
+        ("P11", "Portable SSD 1TB", 99.0, 30, 10, "Storage", "Pocket-size 1 TB solid state drive with read speeds up to 1000 MB/s.", 129.0),
+        ("P12", "34in Ultrawide Monitor", 449.0, 4, 4, "Displays", "34 inch curved ultrawide display that replaces two screens and makes games feel wider.", None),
     ],
     "customers": [
         ("C3", "Tania Akter", "tania@example.com"),
@@ -67,6 +71,30 @@ DEMO = {
         ("O1004", "C3", "pending"), ("O1005", "C4", "shipped"), ("O1006", "C5", "delivered"),
         ("O1007", "C6", "delivered"), ("O1008", "C3", "cancelled"), ("O1009", "C4", "pending"),
         ("O1010", "C5", "shipped"),
+    ],
+    # (product_id, author, stars, title, body): only the demo has reviews, so the plain seed shows "no reviews yet"
+    "reviews": [
+        ("P5", "Maya R.", 5, "Worth every penny", "The noise cancelling is superb on my commute and the battery really lasts a week."),
+        ("P5", "Jon T.", 4, "Great sound, a bit snug", "Sound is warm and clear. The ear cups are a little tight after two hours."),
+        ("P5", "Priya S.", 5, "Better than my old pair", "Comfortable, light and the call quality is excellent."),
+        ("P6", "Omar K.", 4, "Loud for its size", "Surprisingly deep bass for something that fits in a bag."),
+        ("P6", "Lena W.", 3, "Good, not great", "Sound is fine. Pairing took a couple of tries."),
+        ("P8", "Sam D.", 5, "Fixed my neck pain", "Sturdy, folds flat, and my laptop runs cooler."),
+        ("P8", "Aisha B.", 4, "Simple and solid", "Does exactly what it says. Rubber feet could be grippier."),
+        ("P9", "Chris H.", 5, "Back pain gone", "Eight hours a day and I finally feel fine. Assembly took 20 minutes."),
+        ("P9", "Nora V.", 4, "Very comfortable", "Mesh stays cool. Armrests wobble slightly."),
+        ("P10", "Ben L.", 5, "Lovely warm light", "The dimmer is smooth and the three colour modes are actually useful."),
+        ("P10", "Zoe M.", 4, "Nice little lamp", "Compact and bright enough for reading."),
+        ("P11", "Ravi P.", 5, "Fast and tiny", "Copied a 40 GB project in under a minute."),
+        ("P11", "Elena G.", 5, "Great backup drive", "Works on my laptop and phone without fuss."),
+        ("P12", "Tom A.", 5, "Game changer", "Replaced two monitors. The curve takes a day to get used to, then it is perfect."),
+        ("P12", "Hana Y.", 4, "Beautiful screen", "Colours are great. The stand is wobbly on a thin desk."),
+        ("P4", "Dev N.", 4, "Sharp and reliable", "Crisp text and good colours for the price."),
+        ("P4", "Mia C.", 5, "Perfect for work", "Thin bezels and the stand adjusts every way I need."),
+        ("P2", "Leo F.", 5, "Typing joy", "Tactile and satisfying. The metal plate feels premium."),
+        ("P2", "Ida J.", 4, "Loud but lovely", "Great switches. Clicky, so maybe not for a shared office."),
+        ("P1", "Ken O.", 4, "Does the job", "Comfortable and quiet. Battery has lasted months."),
+        ("P7", "Rita Q.", 4, "Clear picture", "Good in low light. Wish it had a privacy shutter."),
     ],
     "order_items": [
         ("O1004", "P5", 1), ("O1004", "P8", 2), ("O1005", "P11", 1), ("O1006", "P9", 1),
@@ -83,18 +111,30 @@ def _use_demo() -> bool:
     return os.getenv("STORE_DEMO_DATA", default) == "1"
 
 
-def _upgrade(conn: sqlite3.Connection) -> None:
+_upgraded: set[str] = set()   # databases already brought up to date in this run, so we do it once, not on every query
+
+
+def _upgrade(conn: sqlite3.Connection, path: str) -> None:
     """Bring an older store.db up to date without deleting it: add new columns and tables."""
+    if path in _upgraded:
+        return
+    _upgraded.add(path)
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(products)")}
     with conn:
         for column in ("category", "description"):
             if column not in columns:
                 conn.execute(f"ALTER TABLE products ADD COLUMN {column} TEXT")
-        info = {r[0]: (r[5], r[6]) for r in SAMPLE["products"] + DEMO["products"]}
-        for product_id, (category, description) in info.items():
+        if "compare_at" not in columns:
+            conn.execute("ALTER TABLE products ADD COLUMN compare_at REAL")
+            for r in SAMPLE["products"] + DEMO["products"]:   # first upgrade only: sale prices
+                conn.execute("UPDATE products SET compare_at = ? WHERE id = ?", (r[7], r[0]))
+        for r in SAMPLE["products"] + DEMO["products"]:
             conn.execute("UPDATE products SET category = COALESCE(category, ?), description = COALESCE(description, ?) WHERE id = ?",
-                         (category, description, product_id))
-        conn.execute(CARTS_TABLE)
+                         (r[5], r[6], r[0]))
+        for table in (CARTS_TABLE, REVIEWS_TABLE, SHIPMENTS_TABLE):
+            conn.execute(table)
+        if _use_demo() and not conn.execute("SELECT 1 FROM reviews").fetchone():
+            conn.executemany("INSERT INTO reviews VALUES (?, ?, ?, ?, ?)", DEMO["reviews"])
 
 
 def connect() -> sqlite3.Connection:
@@ -111,7 +151,7 @@ def connect() -> sqlite3.Connection:
                 rows = rows + (DEMO[table] if _use_demo() else [])
                 marks = ",".join("?" * len(rows[0]))
                 conn.executemany(f"INSERT INTO {table} VALUES ({marks})", rows)
-    _upgrade(conn)
+    _upgrade(conn, str(path))
     return conn
 
 
@@ -134,6 +174,7 @@ def execute(sql: str, params: tuple = ()) -> None:
 
 def reset() -> None:
     """Throw the file away; the next use rebuilds it from SAMPLE. Used by tests and evals."""
+    _upgraded.discard(str(_path()))
     _path().unlink(missing_ok=True)
 
 

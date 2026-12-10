@@ -35,3 +35,14 @@ export function picture(name) {
   const style = `background: linear-gradient(135deg, hsl(${h} 70% 55%), hsl(${(h + 40) % 360} 75% 40%))`;
   return `<div class="picture" style="${style}" aria-hidden="true">${esc(initials(name).toUpperCase())}</div>`;
 }
+
+// ---- shop touches ----
+// "★★★★☆ 4.2 (5)", or "No reviews yet". Rounded to whole stars for the symbols.
+export function stars(rating, count) {
+  if (rating == null) return `<span class="stars none">No reviews yet</span>`;
+  const full = Math.round(rating);
+  return `<span class="stars" title="${rating} out of 5"><span aria-hidden="true">${"★".repeat(full)}${"☆".repeat(5 - full)}</span> <span class="muted">${Number(rating).toFixed(1)} (${count})</span></span>`;
+}
+
+// Percent off when a product has a higher "was" price, else 0.
+export const salePct = (p) => (p.compare_at && p.compare_at > p.price ? Math.round((1 - p.price / p.compare_at) * 100) : 0);

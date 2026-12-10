@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from . import views
 from .tools import cart as cart_store
+from .tools import checkout as checkout_store
 
 
 # The web page files (HTML, CSS, JS) live in the storefront/ folder next to apps/.
@@ -30,6 +31,13 @@ class CartChange(BaseModel):
     thread_id: str
     product_id: str
     qty: int = 1  # how many to add; negative takes some away
+
+
+class CheckoutForm(BaseModel):
+    thread_id: str
+    name: str
+    email: str
+    address: str
 
 
 class ResumeRequest(BaseModel):
@@ -104,9 +112,13 @@ def create_app(agent=None, shopper_agent=None) -> FastAPI:
         """What the shop looks like right now (the cards on the right). Read-only."""
         return {"products": views.products(), "orders": views.orders(), "customers": views.customers()}
 
+    @app.get("/api/shop/products")
+    def shop_catalogue(category: str = "", q: str = "", sort: str = ""):
+        return views.catalogue(category, q, sort)
+
     @app.get("/api/shop/products/{product_id}")
     def product_detail(product_id: str):
-        found = views.product(product_id)
+        found = views.product_page(product_id)
         if not found:
             raise HTTPException(status_code=404, detail="Unknown product")
         return found
@@ -121,6 +133,16 @@ def create_app(agent=None, shopper_agent=None) -> FastAPI:
         try:
             return cart_store.change(req.thread_id, req.product_id, req.qty)
         except cart_store.CartError as err:
+            raise HTTPException(status_code=err.status, detail=str(err))
+
+    @app.post("/api/shop/checkout")
+    def checkout(form: CheckoutForm):
+        """The checkout form. Same till as the chat's place_order tool; no model call, no payment."""
+        if not form.name.strip() or not form.address.strip() or not form.email.strip():
+            raise HTTPException(status_code=422, detail="Please fill in your name, email and address.")
+        try:
+            return checkout_store.place_order(form.thread_id, form.name, form.email, form.address)
+        except checkout_store.CheckoutError as err:
             raise HTTPException(status_code=err.status, detail=str(err))
 
     @app.delete("/api/shop/cart/{product_id}")
@@ -140,6 +162,8 @@ def create_app(agent=None, shopper_agent=None) -> FastAPI:
         return FileResponse(PAGE_DIR / "index.html")
 
     @app.get("/shop")
+    @app.get("/cart")
+    @app.get("/checkout")
     @app.get("/product/{product_id}")
     def shop_page(product_id: str = ""):
         """The Shopper view. One page; the browser draws the product page from the URL."""

@@ -1,7 +1,7 @@
 // Draws the cards in the Store Snapshot. A card never changes the shop itself:
 // its buttons only carry a sentence (data-ask) that the page sends to the chat.
 // Analogy: a button is a sticky note "please do X" handed to the manager (the agent).
-import { esc, money, picture } from "./helpers.js";
+import { esc, money, picture, stars, salePct } from "./helpers.js";
 
 // The ONE place that turns a card button into a chat sentence. Pure: same input, same output.
 export function requestFor(action, thing) {
@@ -47,6 +47,7 @@ export function orderCard(o, mode = "owner") {
   return `<div class="card-body">
       <div class="card-row"><span class="card-title">${esc(o.id)}</span><span class="pill ${esc(o.status)}">${esc(o.status)}</span></div>
       <div class="card-sub">${esc(o.customer_name)}</div>
+      ${o.ship_to ? `<div class="card-sub">Ship to: ${esc(o.ship_to)}</div>` : ""}
       <ul class="lines">${lines}</ul>
       <div class="card-row"><strong>${money(o.total)}</strong></div>
       ${buttons ? `<div class="card-actions">${buttons}</div>` : ""}
@@ -63,16 +64,20 @@ export function customerCard(c) {
     </div>`;
 }
 
-// A card for a Shopper: the picture and name open the product page, one button adds to the cart.
+// A card for a Shopper: picture and name open the product page, one button adds to the cart.
 function shopperProductCard(p, state) {
+  const pct = salePct(p);
+  const badge = pct ? `<span class="tag sale">−${pct}%</span>` : state === "low" ? `<span class="tag low">Only ${p.stock} left</span>` : "";
+  const price = pct ? `<strong class="now">${money(p.price)}</strong> <s class="was">${money(p.compare_at)}</s>` : `<strong class="now">${money(p.price)}</strong>`;
   const buy = state === "out"
     ? `<button type="button" class="act" disabled>Out of stock</button>`
     : `<button type="button" class="act primary" data-cart="${esc(p.id)}">Add to cart</button>`;
-  return `<a class="product-link" href="/product/${esc(p.id)}">${picture(p.name)}</a>
+  return `<a class="product-link picture-wrap" href="/product/${esc(p.id)}">${picture(p.name)}${badge}</a>
     <div class="card-body">
       <a class="product-link card-title" href="/product/${esc(p.id)}">${esc(p.name)}</a>
       <div class="card-sub">${esc(p.category || "")}</div>
-      <div class="card-row"><strong>${money(p.price)}</strong><span class="pill ${state}">${state === "ok" ? "In stock" : state === "low" ? "Only " + p.stock + " left" : "Out of stock"}</span></div>
+      ${stars(p.rating, p.rating_count)}
+      <div class="card-row"><span>${price}</span>${state === "out" ? '<span class="pill out">Out of stock</span>' : ""}</div>
       <div class="card-actions">${buy}</div>
     </div>`;
 }
