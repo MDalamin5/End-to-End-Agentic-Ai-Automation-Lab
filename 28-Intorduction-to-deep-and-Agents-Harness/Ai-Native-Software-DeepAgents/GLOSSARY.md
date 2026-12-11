@@ -79,3 +79,21 @@ One conversation with the agent and its memory. "New chat" starts a fresh thread
 
 **Audit log**
 The diary of every change the agent made or was refused, kept for later review.
+
+**Guided Shopping**
+The Shopper view's "talk and choose" mode: the Shop Assistant asks what you need, shows a few picks, learns from your reactions and helps you decide. See specs/11.
+
+**Shop Assistant (Mira)**
+The persona the shopper agent plays: a friendly, honest sales person who asks one question at a time and never pushes. _Avoid_: calling it the Agent; the Agent is the owner's manager.
+
+**Quick reply**
+A tap-to-answer chip under the Shop Assistant's question. Always includes a way out such as "Just browsing".
+
+**Pick set / Pick card**
+At most 3 suggested products, each card with Like, Not for me and Tell me more.
+
+**Shopper notes**
+What the Shop Assistant remembers about one shopper in one thread: needs, budget, likes and skips.
+
+**Shortlist**
+The shopper's liked products, shown above the cart. Liking is not buying; only the cart and an order are.

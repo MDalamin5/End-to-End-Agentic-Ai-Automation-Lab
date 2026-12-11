@@ -17,6 +17,7 @@ _Part of the [spec index](./README.md). Requirement IDs refer to the [PRD](../PR
 | M1 | Layer 1 tests; interrupt gate; audit log; Layer 2 evals | 7.2, 7.3, 9 |
 | M2 | Real backend behind the same tool signatures; persistent checkpointer; web chat | 6.2, 10 |
 | M3 | Ambient scheduled briefings; supplier email drafts (draft only) | FR9, FR10 |
+| M4 | Guided Shopping: Shop Assistant persona, Pick cards, Quick replies, Shopper notes | [11-guided-shopping.md](./11-guided-shopping.md) |
 
 ## 12. Open Decisions
 
