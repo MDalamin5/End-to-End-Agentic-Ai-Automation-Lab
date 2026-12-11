@@ -1,6 +1,6 @@
 # Spec: Guided Shopping with a Shop Assistant Persona
 
-Status: draft, needs a grilling round. Terms follow [../GLOSSARY.md](../GLOSSARY.md).
+Status: **built** (branch `feat/guided-shopping`). Open questions answered with the defaults below (Further Notes). Terms follow [../GLOSSARY.md](../GLOSSARY.md).
 Builds on the Shopper view ([../storefront/DESIGN.md](../storefront/DESIGN.md) §5b–5d).
 
 ## Problem Statement
@@ -160,7 +160,12 @@ Mira classifies the shopper by what they do, not by asking. This is a **prompt r
 
 ## Further Notes
 
-- Not yet grilled. Open questions:
+- Built without a grilling round. The open questions were answered with these defaults:
+  1. Automatic greeting on a first visit (no saved thread); a reload shows the same greeting as static chips.
+  2. No: `/shop` is always the talk with Mira; the catalogue is at `/browse` for everyone.
+  3. Similar products in the category (via `near_product`) are enough for now.
+  4. No: Like goes through the chat, so Mira hears it and the rule "buttons go through the chat" stays simple.
+- Original open questions:
   1. Should the greeting be automatic on page load, or only after the shopper opens the chat?
   2. Do we keep the full catalogue as the default for returning shoppers?
   3. Are colour or size variants needed now, or is "similar products in the category" enough?

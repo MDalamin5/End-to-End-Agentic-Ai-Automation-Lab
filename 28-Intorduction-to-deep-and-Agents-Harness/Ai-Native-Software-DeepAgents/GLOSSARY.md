@@ -97,3 +97,6 @@ What the Shop Assistant remembers about one shopper in one thread: needs, budget
 
 **Shortlist**
 The shopper's liked products, shown above the cart. Liking is not buying; only the cart and an order are.
+
+**Browse everything**
+The header link to the full catalogue (`/browse`), for shoppers who prefer to look on their own. The home page (`/shop`) is the talk with the Shop Assistant.

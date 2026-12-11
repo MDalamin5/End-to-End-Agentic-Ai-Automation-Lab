@@ -14,4 +14,4 @@ Technical spec derived from [PRD](../PRD.md), split by concern. Section numbers 
 | [08-acceptance-tests.md](./08-acceptance-tests.md) | §9 | Acceptance Tests and Evals |
 | [09-limitations-and-plan.md](./09-limitations-and-plan.md) | §10, §11, §12 | Limitations, Delivery Plan, Open Decisions |
 | [10-owner-console-cards.md](./10-owner-console-cards.md) | (feature spec) | Owner Console card dashboard |
-| [11-guided-shopping.md](./11-guided-shopping.md) | (feature spec, draft) | Guided Shopping: Shop Assistant persona, Pick cards, Quick replies, Shopper notes |
+| [11-guided-shopping.md](./11-guided-shopping.md) | (feature spec, built) | Guided Shopping: Shop Assistant persona, Pick cards, Quick replies, Shopper notes |

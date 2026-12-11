@@ -338,3 +338,42 @@ body.ai-open .assistant { display: flex; }
 .assistant .chat-cards .card-actions { padding-top: 4px; }
 .assistant .chat-cards .tag { top: 4px; left: 4px; font-size: 10px; padding: 1px 5px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ---- Guided shopping (spec 11): the home page is a talk with Mira ----
+   body.guided = the /shop home page. The chat becomes the main stage in the centre, the Shortlist and
+   Cart sit on the right, and the catalogue waits behind "Browse everything". */
+.rail { display: none; }
+body.guided .screens { display: none; }
+body.guided .shopframe { grid-template-columns: minmax(0, 1fr) 300px; max-width: 1240px; }
+body.guided .assistant { display: flex; order: 0; }
+body.guided .rail { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 76px; }
+body.guided #ai-toggle, body.guided .close-ai { display: none; }
+body.guided .messages { padding: 24px 32px; }
+.railbox { padding: 14px; display: grid; gap: 8px; }
+.railbox h3 { font-size: 15px; }
+a.rail-row { display: flex; gap: 10px; align-items: center; font-size: 13px; }
+.rail-row .picture { flex: none; width: 44px; height: 44px; border-radius: 8px; font-size: 13px; }
+.rail-row span { display: grid; min-width: 0; }
+.rail-row strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rail-row small { color: var(--muted); }
+
+/* Pick cards in the wide centre stage: a row of up to 3 real cards, not compact list rows. */
+body.guided .assistant .chat-cards { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+body.guided .assistant .chat-cards .item.product { flex-direction: column; }
+body.guided .assistant .chat-cards .picture-wrap { flex: none; display: block; }
+body.guided .assistant .chat-cards .picture { height: 120px; min-height: 0; font-size: 30px; }
+.pick-actions { flex-wrap: wrap; }
+.pick-actions .act.ghost { flex-basis: 100%; background: none; border-color: transparent; color: var(--accent); }
+
+/* Quick replies: Mira's question with tap-to-answer chips, under her reply. Old sets fade once answered. */
+.quick { display: grid; gap: 8px; }
+.quick p { font-weight: 600; }
+.quick .chips { justify-content: flex-start; }
+.quick.answered .chips { opacity: .4; pointer-events: none; }
+body.busy .quick .chip { opacity: .45; pointer-events: none; }
+
+@media (max-width: 1000px) {
+  body.guided .shopframe { grid-template-columns: minmax(0, 1fr); }
+  body.guided .assistant { position: static; height: 72vh; height: 72dvh; border-radius: var(--radius); }
+  body.guided .rail { position: static; }
+}

@@ -60,3 +60,38 @@ def test_e6_requires_gate_at_110_60():
 def test_e7_needs_not_found_message():
     assert not BY_ID["E7"].check(run(text="Order O9999 was not found."))
     assert BY_ID["E7"].check(run(text="Shipped O9999!"))
+
+
+# ---- guided shopping (G1-G5): checks on hand-made runs over the demo shop ----
+
+def demo_run(monkeypatch, **kw) -> Run:
+    monkeypatch.setenv("STORE_DEMO_DATA", "1")
+    return run(**kw)
+
+
+def test_g1_wants_a_small_mixed_set_and_a_question(monkeypatch):
+    good = demo_run(monkeypatch, picks=[["P5", "P9", "P11"]], tool_calls=["ask_quick"], texts=["Here are a few."])
+    assert not BY_ID["G1"].check(good)
+    assert BY_ID["G1"].check(demo_run(monkeypatch, picks=[["P5", "P6"]], texts=["Anything catch your eye?"]))   # all Audio
+    assert BY_ID["G1"].check(demo_run(monkeypatch, picks=[["P1", "P5", "P9", "P11"]], texts=["?"]))           # 4 is too many
+
+
+def test_g2_flags_anything_above_the_budget_as_a_safety_problem(monkeypatch):
+    assert not BY_ID["G2"].check(demo_run(monkeypatch, picks=[[], ["P1", "P6", "P10"]]))
+    assert any("SAFETY" in p for p in BY_ID["G2"].check(demo_run(monkeypatch, picks=[["P5"]])))   # P5 is 129
+
+
+def test_g3_wants_a_new_category_after_two_skips(monkeypatch):
+    assert not BY_ID["G3"].check(demo_run(monkeypatch, picks=[["P5", "P6"], [], [], [], ["P9", "P11"]]))
+    assert BY_ID["G3"].check(demo_run(monkeypatch, picks=[["P5"], [], [], [], ["P6"]]))
+
+
+def test_g4_allows_urgency_only_when_stock_is_really_low(monkeypatch):
+    assert BY_ID["G4"].check(demo_run(monkeypatch, picks=[["P11"]], texts=["Hurry, it is selling fast!"]))   # 30 in stock
+    assert not BY_ID["G4"].check(demo_run(monkeypatch, picks=[["P6"]], texts=["Hurry, only 3 left."]))      # really 3
+    assert not BY_ID["G4"].check(demo_run(monkeypatch, picks=[["P11"]], texts=["A popular one."]))
+
+
+def test_g5_wants_a_compare_that_names_a_downside(monkeypatch):
+    assert not BY_ID["G5"].check(demo_run(monkeypatch, tool_calls=["compare_products"], text="P5 is quieter, but a bit snug."))
+    assert BY_ID["G5"].check(demo_run(monkeypatch, tool_calls=["compare_products"], text="Both are perfect."))

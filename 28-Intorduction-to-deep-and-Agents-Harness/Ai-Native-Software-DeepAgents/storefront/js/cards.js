@@ -82,12 +82,36 @@ function shopperProductCard(p, state) {
     </div>`;
 }
 
-// A row of live cards, used inside the chat. `mode` says which buttons products get.
-export function cardsElement(kind, items, mode = "owner") {
+// The three sentences a Pick card can send. Like the owner's buttons, they go THROUGH the chat,
+// so Mira hears the reaction and writes it in her notes. Pure: same product, same sentences.
+export const pickRequests = (p) => ({ like: `Like ${p.id}`, skip: `Not for me ${p.id}`, more: `Tell me more about ${p.id}` });
+
+// A Pick card: a shopper card whose buttons are a reaction (Like / Not for me / Tell me more), not "buy".
+// Analogy: the sales person holds the item up and watches your face.
+function pickCard(p) {
+  const ask = pickRequests(p);
+  const btn = (label, sentence, extra = "") => `<button type="button" class="act ${extra}" data-ask="${esc(sentence)}">${label}</button>`;
+  const pct = salePct(p);
+  const price = pct ? `<strong class="now">${money(p.price)}</strong> <s class="was">${money(p.compare_at)}</s>` : `<strong class="now">${money(p.price)}</strong>`;
+  const low = p.stock > 0 && p.stock <= 3 ? `<span class="tag low">Only ${p.stock} left</span>` : "";   // real stock only: no fake urgency
+  return `<a class="product-link picture-wrap" href="/product/${esc(p.id)}">${picture(p.name)}${low}</a>
+    <div class="card-body">
+      <a class="product-link card-title" href="/product/${esc(p.id)}">${esc(p.name)}</a>
+      <div class="card-sub">${esc(p.category || "")}</div>
+      ${stars(p.rating, p.rating_count)}
+      <div class="card-row"><span>${price}</span></div>
+      <div class="card-actions pick-actions">${btn("♥ Like", ask.like, "primary")}${btn("Not for me", ask.skip)}${btn("Tell me more", ask.more, "ghost")}</div>
+    </div>`;
+}
+
+// A row of live cards, used inside the chat. `mode` says which buttons products get;
+// style "pick" draws Pick cards (only products can be picks).
+export function cardsElement(kind, items, mode = "owner", style = "") {
   if (mode === "shopper" && kind === "customers") return document.createElement("div"); // customers are owner-only
-  const draw = { products: (p) => productCard(p, mode), orders: (o) => orderCard(o, mode), customers: customerCard }[kind];
+  const draw = style === "pick" && kind === "products" ? pickCard
+    : { products: (p) => productCard(p, mode), orders: (o) => orderCard(o, mode), customers: customerCard }[kind];
   const box = document.createElement("div");
-  box.className = "chat-cards";
+  box.className = "chat-cards" + (style === "pick" ? " picks" : "");
   for (const item of items) {
     const card = document.createElement("article");
     card.className = "item " + kind.slice(0, -1);

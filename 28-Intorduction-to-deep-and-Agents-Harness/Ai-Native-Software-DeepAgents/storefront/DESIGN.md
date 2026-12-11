@@ -113,6 +113,27 @@ shadow. Status is never colour alone: low stock and order status have text label
 - Chat on the **left**, the shop on the right (`order: -1` in CSS; the page content still comes first in the HTML). Cards inside the chat are compact rows so several fit in the narrow panel.
 - **Page context.** Each shopper message carries a short line about the current page (`Viewing product P6 "Bluetooth Speaker"...`). The server turns it into a first line `[Page context: ...]` (flattened to one line, 200 characters at most) and the shopper prompt tells the agent it is from the website, not typed by the customer. This is what makes "add this to my cart" work.
 
+## 5e. Guided shopping with Mira (spec 11, added later)
+
+- **`/shop` is now a conversation, not a catalogue** ("talk and choose"). The chat is the main stage in the
+  centre (`body.guided` in CSS), with the **Shortlist** and a small **Cart** on the right. The catalogue moved
+  to **`/browse`**, behind **Browse everything** in the header; there the chat docks on the left as before.
+- **Mira speaks first.** On a first visit (no saved thread) the page sends an empty message; the server turns
+  it into `[The shopper just arrived ...]` and Mira greets with Quick replies. On a reload the page shows the
+  same greeting as static chips (no model call). **New chat** greets again.
+- **New SSE event `quick`** `{question, options[]}`: chips drawn under the last reply. Tapping one sends its
+  words as a normal chat message. Older chip sets fade once answered.
+- **Pick cards** are the `cards` event with `style: "pick"`: Like / Not for me / Tell me more. Like every other
+  card button they send a sentence through the chat (`Like P5`, `Not for me P5`), so the model notes the
+  reaction. Add to cart stays the only direct endpoint.
+- **Shortlist** comes from `GET /api/shop/notes?thread_id=` (likes, budget, needs), refreshed after each
+  answer. Read-only; with 2+ likes it offers a Compare button.
+- **Rules in code.** `suggest_products` filters and ranks (max 3, in stock, no skipped/liked/carted product,
+  under the stored budget, one per category when there is no direction), and `show_picks` drops skipped ids.
+  The prompt only decides what to ask and how to say it.
+- **Found while testing live:** the model can call two tools at once (two threads). `db.connect` now builds
+  and upgrades a database under a lock, and marks it done only after every table exists.
+
 ## 6. Out of scope
 
 Login or multiple users, a chat history sidebar (the agent remembers the thread, the page does not

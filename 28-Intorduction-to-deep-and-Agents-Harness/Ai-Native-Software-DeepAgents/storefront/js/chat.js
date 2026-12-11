@@ -35,10 +35,15 @@ const scrollDown = () => (messages.scrollTop = messages.scrollHeight);
 
 function newTurn(userText) {
   if (emptyState.parentNode) emptyState.remove();
+  // Old Quick replies belong to an old question: grey them out so only the newest set can be tapped.
+  messages.querySelectorAll(".quick").forEach((q) => q.classList.add("answered"));
   const root = el("div", "turn");
-  const user = el("div", "user"); user.textContent = userText;
   const thinking = el("div", "thinking", "<i></i><i></i><i></i> Working on it");
-  root.append(user, thinking);
+  if (userText) {   // a greeting turn has no user bubble: the shopper has not said anything yet
+    const user = el("div", "user"); user.textContent = userText;
+    root.append(user);
+  }
+  root.append(thinking);
   messages.append(root);
   scrollDown();
   return { root, thinking, steps: null, plan: null, pendingApproval: false };
@@ -65,7 +70,11 @@ function handle(event, turn) {
     add(turn, approvalCard(event.request, turn));
   } else if (event.type === "cards") {
     // The agent used a display tool: draw real cards from live store data instead of text.
-    add(turn, cardsElement(event.kind, event.items, cfg.cardMode));
+    add(turn, cardsElement(event.kind, event.items, cfg.cardMode, event.style));
+  } else if (event.type === "quick") {
+    // ask_quick: a question with Quick reply chips. A chip sends its words as a normal chat message.
+    turn.quick = el("div", "quick", `<p>${esc(event.question)}</p><div class="chips">` +
+      event.options.map((o) => `<button type="button" class="chip" data-ask="${esc(o)}">${esc(o)}</button>`).join("") + "</div>");
   } else if (event.type === "reply") {
     add(turn, el("div", "reply", markdown(event.text)));
   } else if (event.type === "error") {
@@ -126,6 +135,7 @@ async function run(url, body, turn) {
     return;
   }
   turn.thinking.remove();
+  if (turn.quick) { turn.root.append(turn.quick); scrollDown(); }   // chips go under the last reply
   if (!$("status").classList.contains("error")) setStatus("", "Ready");
   setBusy(false);
   cfg.onDone();
@@ -140,7 +150,15 @@ export function ask(text) {
   return true;
 }
 
-// options: { chatUrl, resumeUrl, threadKey, defaultThread, onDone, cardMode, getContext }   (getContext is optional)
+// Let the assistant speak first (Shopper view): an empty message means "a shopper just walked in".
+export function greet() {
+  if (busy) return false;
+  run(cfg.chatUrl, { message: "", thread_id: threadId, context: cfg.getContext ? cfg.getContext() : "" }, newTurn(""));
+  return true;
+}
+
+// options: { chatUrl, resumeUrl, threadKey, defaultThread, onDone, cardMode, getContext, onNewChat }
+// (getContext and onNewChat are optional)
 export function startChat(options) {
   cfg = options;
   threadId = localStorage.getItem(cfg.threadKey) || cfg.defaultThread;
@@ -165,5 +183,6 @@ export function startChat(options) {
     cfg.onDone();
     messages.innerHTML = ""; messages.append(emptyState);
     setStatus("", "Ready");
+    if (cfg.onNewChat) cfg.onNewChat();
   });
 }

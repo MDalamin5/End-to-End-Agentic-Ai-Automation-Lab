@@ -1,8 +1,10 @@
-// The Shopper view: a real-looking shop with the AI assistant docked beside it.
-// Screens (one page, a tiny router): /shop browse, /product/ID, /cart, /checkout, and "order placed".
+// The Shopper view: "talk and choose". The home page (/shop) is a conversation with Mira, the shop
+// assistant, with your Shortlist and Cart on the right. The full catalogue is one click away (/browse).
+// Screens (one page, a tiny router): /shop talk, /browse, /product/ID, /cart, /checkout, and "order placed".
 // The chat is kept alive when you move between screens, so you can browse AND talk.
+// Analogy: a small boutique. Someone walks with you; the shelves are still there if you want them.
 import { $, el, esc, money, picture, stars, salePct } from "./helpers.js";
-import { startChat, ask, getThreadId } from "./chat.js";
+import { startChat, ask, greet, getThreadId } from "./chat.js";
 import { stockState, productCard } from "./cards.js";
 
 const SCREENS = ["home", "product", "cartpage", "checkout", "done"];
@@ -22,9 +24,11 @@ function toast(text, link) {   // link: optional { href, label } shown after the
   toastTimer = setTimeout(() => (t.hidden = true), 2600);
 }
 
+// name = null shows no screen: the home page, where the chat itself is the main stage.
 function show(name) {
   screen++;
   for (const s of SCREENS) $(s).hidden = s !== name;
+  document.body.classList.toggle("guided", name === null);
   window.scrollTo({ top: 0 });
 }
 function go(path) { history.pushState({}, "", path); route(); }
@@ -78,6 +82,7 @@ async function changeCart(productId, qty) {
 }
 
 function renderCart() {
+  drawMiniCart();
   const badge = $("cart-count");
   const changed = badge.textContent !== String(cart.count);
   badge.textContent = cart.count;
@@ -122,6 +127,36 @@ function drawCartPage() {
         <a class="back-link" href="/shop" data-route>Continue shopping</a></aside>
     </div>`;
 }
+
+// ================= the right rail: Shortlist and a small cart (home page only) =================
+// The Shortlist is read from Mira's notes (her "like" rows). It is read-only: you build it by tapping Like.
+async function loadShortlist() {
+  try {
+    const res = await fetch("/api/shop/notes?thread_id=" + encodeURIComponent(getThreadId()));
+    if (res.ok) drawShortlist((await res.json()).likes);
+  } catch (err) { console.error("Shortlist failed:", err); }
+}
+
+function railRow(p, extra) {
+  return `<a class="product-link rail-row" href="/product/${esc(p.id)}">${picture(p.name)}<span><strong>${esc(p.name)}</strong><small>${extra}</small></span></a>`;
+}
+
+function drawShortlist(likes) {
+  $("shortlist").innerHTML = likes.length
+    ? likes.map((p) => railRow(p, money(p.price) + (p.stock === 0 ? " · out of stock" : ""))).join("") +
+      (likes.length >= 2 ? `<button type="button" class="btn wide" data-ask="Compare my liked products">Compare them</button>` : "")
+    : `<p class="muted">Tap Like on a pick and it waits here.</p>`;
+}
+
+function drawMiniCart() {
+  $("minicart").innerHTML = cart.lines.length
+    ? cart.lines.map((l) => railRow({ id: l.product_id, name: l.name }, `${l.qty} × ${money(l.price)}`)).join("") +
+      `<div class="sum-line total"><span>Total</span><span>${money(cart.total)}</span></div><a class="btn primary wide" href="/checkout" data-route>Checkout</a>`
+    : `<p class="muted">Your cart is empty.</p>`;
+}
+
+// After each answer: the agent may have changed the cart or the notes.
+function refreshAfterChat() { loadCart(); loadShortlist(); }
 
 // ================= browse (the catalogue) =================
 async function loadCatalogue() {
@@ -181,6 +216,7 @@ function pageContext() {
   if (!$("product").hidden && viewing) return `Viewing product ${viewing.id} "${viewing.name}", ${money(viewing.price)}, ${viewing.stock} in stock`;
   if (!$("cartpage").hidden) return `Viewing the cart page: ${cart.count} item(s), total ${money(cart.total)}`;
   if (!$("checkout").hidden) return "On the checkout page";
+  if (document.body.classList.contains("guided")) return "On the home page, talking with Mira";
   if (!$("home").hidden) return view.category || view.q ? `Browsing the shop${view.category ? ", category " + view.category : ""}${view.q ? ', searching "' + view.q + '"' : ""}` : "Browsing the shop home page";
   return "";
 }
@@ -196,7 +232,7 @@ function drawProduct(p) {
     : `<p class="muted">No reviews yet. Be the first to ask the assistant about it.</p>`;
   const related = p.related.length ? `<h3>You might also like</h3><div class="grid">${p.related.map((r) => `<article class="item product">${productCard(r, "shopper")}</article>`).join("")}</div>` : "";
   $("product").innerHTML = `
-    <nav class="crumbs"><a href="/shop" data-route>Shop</a> / <a href="/shop" data-route data-category="${esc(p.category)}">${esc(p.category)}</a> / ${esc(p.name)}</nav>
+    <nav class="crumbs"><a href="/shop" data-route>Shop</a> / <a href="/browse" data-route data-category="${esc(p.category)}">${esc(p.category)}</a> / ${esc(p.name)}</nav>
     <article class="detail">
       <div class="detail-picture picture-wrap">${picture(p.name)}${pct ? `<span class="tag sale">−${pct}%</span>` : ""}</div>
       <div class="detail-info">
@@ -282,7 +318,8 @@ function route() {
   if (product) showProduct(decodeURIComponent(product[1]));
   else if (path === "/cart") { show("cartpage"); drawCartPage(); }
   else if (path === "/checkout") showCheckout();
-  else { $("shop-search").value = view.q; show("home"); loadCatalogue(); }   // the box always shows what is filtering
+  else if (path === "/browse") { $("shop-search").value = view.q; show("home"); loadCatalogue(); }   // the box always shows what is filtering
+  else show(null);   // /shop: the talk with Mira
 }
 
 // ================= clicks and typing =================
@@ -307,6 +344,8 @@ document.addEventListener("click", (e) => {
     fetch(`/api/shop/cart/${encodeURIComponent(remove.dataset.remove)}?thread_id=${encodeURIComponent(getThreadId())}`, { method: "DELETE" }).then(loadCart);
     return;
   }
+  const compare = e.target.closest("#shortlist [data-ask]");   // the rail is outside the chat, so pass it on here
+  if (compare) { askAssistant(compare.dataset.ask); return; }
   const cat = e.target.closest("[data-cat]");
   if (cat) { view.category = cat.dataset.cat; loadCatalogue(); return; }
   if (e.target.closest("#clear-filters")) { view.category = ""; view.q = ""; view.sort = ""; $("shop-search").value = ""; loadCatalogue(); return; }
@@ -320,24 +359,28 @@ $("shop-search").addEventListener("input", (e) => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
     view.q = e.target.value.trim();
-    if (location.pathname !== "/shop") go("/shop"); else loadCatalogue();
+    if (location.pathname !== "/browse") go("/browse"); else loadCatalogue();
   }, 250);
 });
 $("search-form").addEventListener("submit", (e) => e.preventDefault());
 
 $("browse-all").addEventListener("click", (e) => { e.preventDefault(); $("catalogue").scrollIntoView({ behavior: "smooth" }); });
-$("hero-ask").addEventListener("click", () => { openAssistant(); $("input").focus(); });
 $("ai-toggle").addEventListener("click", () => setAssistant(!document.body.classList.contains("ai-open")));
 $("ai-close").addEventListener("click", () => setAssistant(false));
 addEventListener("popstate", route);
 
+// A first visit has no saved conversation yet: keep the new one, and let Mira greet first.
+const firstVisit = !localStorage.getItem("shop_thread_id");
+if (firstVisit) localStorage.setItem("shop_thread_id", "shop-" + Date.now());
 startChat({
   chatUrl: "/api/shop/chat", resumeUrl: null,   // the shopper agent never pauses for approval
   threadKey: "shop_thread_id", defaultThread: "shop-" + Date.now(),
   cardMode: "shopper",
-  onDone: loadCart,     // the agent may have changed the cart
+  onDone: refreshAfterChat,
   getContext: pageContext,
+  onNewChat: () => { if (document.body.classList.contains("guided")) greet(); },   // a fresh start: Mira says hello again
 });
 setAssistant(innerWidth > 1000);   // docked open on wide screens, a drawer on small ones
 route();
-loadCart();
+refreshAfterChat();
+if (firstVisit && document.body.classList.contains("guided")) greet();

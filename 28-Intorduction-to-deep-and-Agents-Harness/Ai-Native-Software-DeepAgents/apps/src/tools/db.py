@@ -7,6 +7,7 @@ The file is created and filled with sample data the first time it is used.
 """
 import os
 import sqlite3
+import threading
 from contextlib import closing
 from pathlib import Path
 
@@ -30,6 +31,27 @@ CARTS_TABLE = "CREATE TABLE IF NOT EXISTS carts (thread_id TEXT, product_id TEXT
 # for older store.db files (see _upgrade), so no one has to delete their database.
 REVIEWS_TABLE = "CREATE TABLE IF NOT EXISTS reviews (product_id TEXT, author TEXT, stars INTEGER, title TEXT, body TEXT)"
 SHIPMENTS_TABLE = "CREATE TABLE IF NOT EXISTS shipments (order_id TEXT PRIMARY KEY, name TEXT, email TEXT, address TEXT)"
+# Shopper notes: what the Shop Assistant has learned about ONE shopper in ONE conversation.
+# kind is need, budget, like, skip or note. One row per fact, like lines in a small notebook.
+NOTES_TABLE = "CREATE TABLE IF NOT EXISTS shopper_notes (thread_id TEXT, kind TEXT, value TEXT)"
+
+# Product tags: a few plain words per product, so the assistant can find "something quiet" or
+# "a gift" with plain SQL. Kept apart from the rows above so the seed tuples stay the same shape;
+# _upgrade writes them into the `tags` column for new and old databases alike.
+TAGS = {
+    "P1": "wireless, quiet, budget, desk",
+    "P2": "typing, desk, premium, loud",
+    "P3": "laptop, ports, travel",
+    "P4": "screen, work, sharp",
+    "P5": "wireless, quiet, music, travel, gift, premium",
+    "P6": "music, wireless, portable, gift, budget",
+    "P7": "calls, work, video",
+    "P8": "laptop, desk, ergonomic, budget",
+    "P9": "ergonomic, comfort, work, premium",
+    "P10": "desk, light, budget, gift",
+    "P11": "storage, travel, fast, gift",
+    "P12": "screen, gaming, premium, wide",
+}
 
 SAMPLE = {
     "products": [
@@ -112,18 +134,22 @@ def _use_demo() -> bool:
 
 
 _upgraded: set[str] = set()   # databases already brought up to date in this run, so we do it once, not on every query
+# The model may call two tools at once, and they run in two threads. The lock makes the second one
+# wait until the first has finished building, like one key to the stockroom: one person at a time.
+_build_lock = threading.Lock()
 
 
 def _upgrade(conn: sqlite3.Connection, path: str) -> None:
     """Bring an older store.db up to date without deleting it: add new columns and tables."""
-    if path in _upgraded:
-        return
-    _upgraded.add(path)
     columns = {row["name"] for row in conn.execute("PRAGMA table_info(products)")}
     with conn:
         for column in ("category", "description"):
             if column not in columns:
                 conn.execute(f"ALTER TABLE products ADD COLUMN {column} TEXT")
+        if "tags" not in columns:
+            conn.execute("ALTER TABLE products ADD COLUMN tags TEXT")
+            for pid, tags in TAGS.items():
+                conn.execute("UPDATE products SET tags = ? WHERE id = ?", (tags, pid))
         if "compare_at" not in columns:
             conn.execute("ALTER TABLE products ADD COLUMN compare_at REAL")
             for r in SAMPLE["products"] + DEMO["products"]:   # first upgrade only: sale prices
@@ -131,10 +157,11 @@ def _upgrade(conn: sqlite3.Connection, path: str) -> None:
         for r in SAMPLE["products"] + DEMO["products"]:
             conn.execute("UPDATE products SET category = COALESCE(category, ?), description = COALESCE(description, ?) WHERE id = ?",
                          (r[5], r[6], r[0]))
-        for table in (CARTS_TABLE, REVIEWS_TABLE, SHIPMENTS_TABLE):
+        for table in (CARTS_TABLE, REVIEWS_TABLE, SHIPMENTS_TABLE, NOTES_TABLE):
             conn.execute(table)
         if _use_demo() and not conn.execute("SELECT 1 FROM reviews").fetchone():
             conn.executemany("INSERT INTO reviews VALUES (?, ?, ?, ?, ?)", DEMO["reviews"])
+    _upgraded.add(path)   # only now: a database is "done" once every table really exists
 
 
 def connect() -> sqlite3.Connection:
@@ -143,6 +170,17 @@ def connect() -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row  # rows behave like dicts
+    if str(path) in _upgraded:   # the usual case: already built and upgraded, no lock needed
+        return conn
+    with _build_lock:
+        _build(conn, str(path))
+    return conn
+
+
+def _build(conn: sqlite3.Connection, path: str) -> None:
+    """First use of a database file in this run: create and fill it if empty, then upgrade it."""
+    if path in _upgraded:   # another thread finished it while we waited for the lock
+        return
     has_tables = conn.execute("SELECT 1 FROM sqlite_master WHERE name='products'").fetchone()
     if not has_tables:
         with conn:
@@ -151,8 +189,7 @@ def connect() -> sqlite3.Connection:
                 rows = rows + (DEMO[table] if _use_demo() else [])
                 marks = ",".join("?" * len(rows[0]))
                 conn.executemany(f"INSERT INTO {table} VALUES ({marks})", rows)
-    _upgrade(conn, str(path))
-    return conn
+    _upgrade(conn, path)
 
 
 def query(sql: str, params: tuple = ()) -> list[dict]:

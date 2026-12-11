@@ -10,6 +10,7 @@ from langchain_core.tools import tool
 from . import cart as cart_store
 from . import checkout
 from .display import show_products
+from .guide import GUIDE_TOOLS
 from .store import search_products
 
 def _thread(config: RunnableConfig) -> str:
@@ -56,4 +57,5 @@ def place_order(config: RunnableConfig):
     return msg, {"kind": "orders", "ids": [order["order_id"]]}
 
 
-SHOPPER_TOOLS = [search_products, show_products, add_to_cart, remove_from_cart, view_cart, place_order]
+# GUIDE_TOOLS (tools/guide.py) let the assistant guide like a sales person: notes, picks, quick replies, compare.
+SHOPPER_TOOLS = [search_products, show_products, add_to_cart, remove_from_cart, view_cart, place_order, *GUIDE_TOOLS]

@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from . import views
 from .tools import cart as cart_store
 from .tools import checkout as checkout_store
+from .tools import guide
 
 
 # The web page files (HTML, CSS, JS) live in the storefront/ folder next to apps/.
@@ -46,6 +47,9 @@ class ResumeRequest(BaseModel):
     thread_id: str = "owner-1"
 
 
+GREET = "[The shopper just arrived and has not said anything yet. Greet them and ask what brings them in.]"
+
+
 def _sse(event: dict) -> str:
     """One server-sent event: a line `data: {json}` followed by a blank line."""
     return f"data: {json.dumps(event)}\n\n"
@@ -72,7 +76,13 @@ def events_from_update(update: dict):
                 artifact = getattr(message, "artifact", None)
                 if isinstance(artifact, dict) and artifact.get("kind") in views.CARD_KINDS:
                     # a display tool: draw live cards in the chat (rows come fresh from the database)
-                    yield {"type": "cards", "kind": artifact["kind"], "items": views.cards(artifact["kind"], artifact["ids"])}
+                    cards = {"type": "cards", "kind": artifact["kind"], "items": views.cards(artifact["kind"], artifact["ids"])}
+                    if artifact.get("style"):   # "pick": Pick cards with Like / Not for me / Tell me more
+                        cards["style"] = artifact["style"]
+                    yield cards
+                elif isinstance(artifact, dict) and artifact.get("kind") == "quick":
+                    # ask_quick: a question with Quick reply chips, drawn under the reply
+                    yield {"type": "quick", "question": artifact["question"], "options": artifact["options"]}
                 yield {"type": "tool_result", "id": message.tool_call_id, "name": message.name,
                        "result": str(message.content)[:1500]}
 
@@ -106,7 +116,10 @@ def create_app(agent=None, shopper_agent=None) -> FastAPI:
         if who is None:  # built only when first needed, so the owner console and tests do not load it
             from .graph.shopper_agent import shopper_agent as who
         page = " ".join(req.context.split())[:200]   # one short plain line, whatever the browser sent
-        content = f"[Page context: {page}]\n{req.message}" if page else req.message
+        # An empty message is the page saying "a shopper just walked in": Mira speaks first, like a
+        # sales person at the door. The shopper never sees this line.
+        message = req.message.strip() or GREET
+        content = f"[Page context: {page}]\n{message}" if page else message
         agent_input = {"messages": [{"role": "user", "content": content}]}
         return StreamingResponse(stream_events(agent_input, req.thread_id, who), media_type="text/event-stream")
 
@@ -125,6 +138,13 @@ def create_app(agent=None, shopper_agent=None) -> FastAPI:
         if not found:
             raise HTTPException(status_code=404, detail="Unknown product")
         return found
+
+    @app.get("/api/shop/notes")
+    def shopper_notes(thread_id: str):
+        """What the assistant noted about this shopper: the Shortlist (liked products), budget and needs."""
+        mine = guide.notes(thread_id)
+        liked = list(dict.fromkeys(mine["like"]))   # liked twice = shown once, oldest first
+        return {"likes": views.products(liked), "budget": mine["budget"], "needs": mine["need"]}
 
     @app.get("/api/shop/cart")
     def get_cart(thread_id: str):
@@ -165,6 +185,7 @@ def create_app(agent=None, shopper_agent=None) -> FastAPI:
         return FileResponse(PAGE_DIR / "index.html")
 
     @app.get("/shop")
+    @app.get("/browse")
     @app.get("/cart")
     @app.get("/checkout")
     @app.get("/product/{product_id}")

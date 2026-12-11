@@ -16,7 +16,8 @@
       <input id="shop-search" type="search" placeholder="Search products" aria-label="Search products" autocomplete="off">
     </form>
     <div class="shopbar-right">
-      <button class="btn ghost aibtn" id="ai-toggle" type="button" aria-pressed="false">✦ Ask AI</button>
+      <a class="btn ghost" href="/browse" data-route id="browse-everything">Browse everything</a>
+      <button class="btn ghost aibtn" id="ai-toggle" type="button" aria-pressed="false">✦ Ask Mira</button>
       <a class="cartbtn" href="/cart" data-route aria-label="Open your cart">
         <span aria-hidden="true">🛒</span> Cart <span class="badge" id="cart-count">0</span>
       </a>
@@ -25,15 +26,15 @@
 
   <div class="shopframe">
     <div class="screens">
-      <!-- HOME: hero + browsable catalogue -->
+      <!-- BROWSE (/browse): hero + the full catalogue. The home page (/shop) is the talk with Mira. -->
       <section class="screen" id="home">
         <div class="hero">
           <div>
             <h2>Everything for a better desk</h2>
-            <p>Browse the shelves, or just tell the assistant what you need and it will show you real products.</p>
+            <p>Browse the shelves yourself, or let Mira walk you through and pick a few things for you.</p>
             <div class="hero-actions">
               <a class="btn primary" href="#catalogue" id="browse-all">Browse all</a>
-              <button class="btn" type="button" id="hero-ask">✦ Ask the assistant</button>
+              <a class="btn" href="/shop" data-route>✦ Talk to Mira</a>
             </div>
           </div>
         </div>
@@ -84,26 +85,40 @@
     <!-- The AI assistant, docked beside every screen -->
     <aside class="assistant card" id="assistant" aria-label="Shop assistant">
       <div class="assistant-head">
-        <div><strong>✦ Shop assistant</strong><span class="status" id="status"><span class="dot"></span><span id="status-text">Ready</span></span></div>
+        <div><strong>✦ Mira</strong> <span class="muted">· shop assistant</span><span class="status" id="status"><span class="dot"></span><span id="status-text">Ready</span></span></div>
         <div><button class="btn ghost" id="new-chat" type="button">New chat</button>
         <button class="btn ghost close-ai" id="ai-close" type="button" aria-label="Close assistant">✕</button></div>
       </div>
       <div class="messages" id="messages" aria-live="polite">
+        <!-- Shown when the chat is empty: Mira's greeting, with the same Quick replies she would offer. -->
         <div class="empty" id="empty">
-          <h2>What are you looking for?</h2>
-          <p>Describe it in your own words. You will see real products with live prices and stock.</p>
+          <h2>Hi, I'm Mira. What brings you in today?</h2>
+          <p>Tap an answer or tell me in your own words. I will show you a few things, never a wall of products.</p>
           <div class="chips">
-            <button class="chip" data-ask type="button">Show me your monitors</button>
-            <button class="chip" data-ask type="button">I need better sound under $50</button>
-            <button class="chip" data-ask type="button">What do you have for a home office?</button>
-            <button class="chip" data-ask type="button">Show me what is almost sold out</button>
+            <button class="chip" data-ask type="button">A gift</button>
+            <button class="chip" data-ask type="button">Upgrade my desk</button>
+            <button class="chip" data-ask type="button">Something for music</button>
+            <button class="chip" data-ask type="button">I know what I want</button>
+            <button class="chip" data-ask type="button">Just looking</button>
           </div>
         </div>
       </div>
       <form class="composer" id="composer">
-        <textarea id="input" rows="1" placeholder="Tell the assistant what you want..." aria-label="Message"></textarea>
+        <textarea id="input" rows="1" placeholder="Tell Mira what you need..." aria-label="Message"></textarea>
         <button class="btn primary" id="send" type="submit">Send</button>
       </form>
+    </aside>
+
+    <!-- The right rail on the home page: what you liked (Shortlist) and your cart. Read-only. -->
+    <aside class="rail" id="rail" aria-label="Your shortlist and cart">
+      <section class="card railbox">
+        <h3>♥ Shortlist</h3>
+        <div id="shortlist"><p class="muted">Tap Like on a pick and it waits here.</p></div>
+      </section>
+      <section class="card railbox">
+        <h3>🛒 Cart</h3>
+        <div id="minicart"><p class="muted">Your cart is empty.</p></div>
+      </section>
     </aside>
   </div>
 
