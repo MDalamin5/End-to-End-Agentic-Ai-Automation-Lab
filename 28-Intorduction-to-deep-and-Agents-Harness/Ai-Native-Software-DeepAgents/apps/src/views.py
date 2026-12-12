@@ -39,7 +39,10 @@ def product_page(product_id: str) -> dict | None:
     reviews = db.query("SELECT author, stars, title, body FROM reviews WHERE product_id = ? ORDER BY rowid DESC", (product_id,))
     same = [p for p in products() if p["category"] == found["category"] and p["id"] != product_id]
     same.sort(key=lambda p: p["stock"] == 0)  # things you can buy first
-    return {**found, "reviews": reviews, "related": same[:4]}
+    # The "5 stars: 2, 4 stars: 1 ..." bars above the reviews. Every star level is listed, even at 0,
+    # so the page always draws five bars.
+    stars = {str(n): sum(r["stars"] == n for r in reviews) for n in (5, 4, 3, 2, 1)}
+    return {**found, "reviews": reviews, "stars": stars, "related": same[:4]}
 
 
 SORTS = {
