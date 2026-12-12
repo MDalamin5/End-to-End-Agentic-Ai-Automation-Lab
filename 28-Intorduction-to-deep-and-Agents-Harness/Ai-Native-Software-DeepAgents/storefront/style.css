@@ -377,3 +377,17 @@ body.busy .quick .chip { opacity: .45; pointer-events: none; }
   body.guided .assistant { position: static; height: 72vh; height: 72dvh; border-radius: var(--radius); }
   body.guided .rail { position: static; }
 }
+
+/* ---- Realism checklist (storefront/REALISM.md): pictures, specs, rating bars ---- */
+.picture.photo { display: block; padding: 0; background: #eef1f7; overflow: hidden; }
+.picture.photo img { width: 100%; height: 100%; display: block; }  /* the drawing stays whole and centred; its background reaches the edges */
+.specs { margin-top: 28px; }
+.specs h3 { font-size: 18px; margin-bottom: 12px; }
+.specs table { width: 100%; max-width: 620px; border-collapse: collapse; background: var(--card, #fff); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.specs th, .specs td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.specs th { width: 38%; color: var(--muted); font-weight: 600; }
+.specs tr:last-child th, .specs tr:last-child td { border-bottom: 0; }
+.breakdown { display: grid; gap: 6px; max-width: 360px; margin-bottom: 16px; }
+.bar-row { display: grid; grid-template-columns: 28px 1fr 20px; gap: 10px; align-items: center; font-size: 13px; }
+.bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.bar span { display: block; height: 100%; background: #f5a524; }

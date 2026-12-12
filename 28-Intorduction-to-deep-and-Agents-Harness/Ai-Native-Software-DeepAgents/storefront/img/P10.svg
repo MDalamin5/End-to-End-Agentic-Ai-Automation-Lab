@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+<defs><radialGradient id="bg" gradientUnits="userSpaceOnUse" cx="200" cy="160" r="330"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9eed8"/></radialGradient>
+<linearGradient id="screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b8def"/><stop offset=".55" stop-color="#7a5cf0"/><stop offset="1" stop-color="#e0679b"/></linearGradient>
+<linearGradient id="alu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e7ee"/><stop offset="1" stop-color="#aeb4c2"/></linearGradient>
+<linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<rect x="-1000" y="-1000" width="2400" height="2400" fill="url(#bg)"/>
+<ellipse cx="170" cy="326" rx="95" ry="13" fill="#1b1e27" opacity=".13"/>
+
+<path d="M262 150 L330 318 L170 318 Z" fill="#fde68a" opacity=".45"/>
+<ellipse cx="140" cy="316" rx="60" ry="14" fill="#2c303b"/>
+<path d="M140 310 L180 190 L262 140" fill="none" stroke="#4a5060" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="180" cy="190" r="9" fill="#2c303b"/>
+<path d="M236 120 L300 140 L286 170 L226 148 Z" fill="#2c303b"/>
+<path d="M232 150 L288 170" stroke="#fde68a" stroke-width="5" stroke-linecap="round"/>
+</svg>

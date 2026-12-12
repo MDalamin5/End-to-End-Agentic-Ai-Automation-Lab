@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+<defs><radialGradient id="bg" gradientUnits="userSpaceOnUse" cx="200" cy="160" r="330"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe7fb"/></radialGradient>
+<linearGradient id="screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b8def"/><stop offset=".55" stop-color="#7a5cf0"/><stop offset="1" stop-color="#e0679b"/></linearGradient>
+<linearGradient id="alu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e7ee"/><stop offset="1" stop-color="#aeb4c2"/></linearGradient>
+<linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<rect x="-1000" y="-1000" width="2400" height="2400" fill="url(#bg)"/>
+<ellipse cx="205" cy="326" rx="125" ry="13" fill="#1b1e27" opacity=".13"/>
+
+<path d="M140 318 L252 186" stroke="#c9ced8" stroke-width="14" stroke-linecap="round"/>
+<path d="M292 318 L252 186" stroke="#aeb4c2" stroke-width="14" stroke-linecap="round"/>
+<path d="M104 318 H318" stroke="#9aa1b0" stroke-width="10" stroke-linecap="round"/>
+<path d="M92 236 L276 164 L282 178 L98 250 Z" fill="#2c303b"/>
+<path d="M270 168 L306 34 L320 38 L284 172 Z" fill="#2c303b"/>
+<path d="M276 160 L308 42" stroke="#7a5cf0" stroke-width="3"/>
+<path d="M92 236 L276 164" stroke="#5a6070" stroke-width="2"/>
+</svg>

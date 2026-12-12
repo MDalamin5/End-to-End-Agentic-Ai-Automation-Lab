@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+<defs><radialGradient id="bg" gradientUnits="userSpaceOnUse" cx="200" cy="160" r="330"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe7fb"/></radialGradient>
+<linearGradient id="screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b8def"/><stop offset=".55" stop-color="#7a5cf0"/><stop offset="1" stop-color="#e0679b"/></linearGradient>
+<linearGradient id="alu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e7ee"/><stop offset="1" stop-color="#aeb4c2"/></linearGradient>
+<linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<rect x="-1000" y="-1000" width="2400" height="2400" fill="url(#bg)"/>
+<ellipse cx="200" cy="336" rx="95" ry="13" fill="#1b1e27" opacity=".13"/>
+
+<path d="M200 82 C258 82 284 136 284 200 C284 278 252 326 200 326 C148 326 116 278 116 200 C116 136 142 82 200 82Z" fill="#2c303b"/>
+<path d="M200 82 C258 82 284 136 284 200 L284 206 L116 206 L116 200 C116 136 142 82 200 82Z" fill="#4a5060"/>
+<path d="M200 84 V204" stroke="#2c303b" stroke-width="4"/>
+<rect x="191" y="116" width="18" height="40" rx="9" fill="#8a91a3"/>
+<path d="M200 82 C258 82 284 136 284 200 C284 278 252 326 200 326 C148 326 116 278 116 200 C116 136 142 82 200 82Z" fill="url(#shine)"/>
+</svg>

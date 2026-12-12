@@ -53,6 +53,33 @@ TAGS = {
     "P12": "screen, gaming, premium, wide",
 }
 
+# The specs table on a product page: (label, value) rows, read straight from here like a printed
+# spec sheet in the box. Plain data, not a table in the database: nothing in the shop changes it.
+SPECS = {
+    "P1": [("Connection", "2.4 GHz USB receiver"), ("Battery", "About 12 months (1 x AA)"), ("Buttons", "3, quiet click"), ("Weight", "85 g")],
+    "P2": [("Layout", "Full-size, 104 keys"), ("Switches", "Tactile mechanical"), ("Backlight", "White"), ("Frame", "Metal plate")],
+    "P3": [("Ports", "7: HDMI, 3 x USB-A, SD, microSD, USB-C"), ("Charging", "100 W pass-through"), ("Video", "4K at 30 Hz"), ("Weight", "60 g")],
+    "P4": [("Size", "27 inch"), ("Resolution", "2560 x 1440"), ("Panel", "IPS"), ("Stand", "Tilt, height, swivel")],
+    "P5": [("Type", "Over-ear, Bluetooth 5.3"), ("Battery", "30 hours"), ("Noise cancelling", "Active"), ("Weight", "250 g")],
+    "P6": [("Battery", "12 hours"), ("Water resistance", "IPX7"), ("Size", "Fits in a pocket"), ("Weight", "300 g")],
+    "P7": [("Resolution", "1080p at 30 fps"), ("Focus", "Auto"), ("Microphone", "Built-in, stereo"), ("Mount", "Clip or tripod")],
+    "P8": [("Material", "Aluminium"), ("Fits", "Laptops 10 to 17 inch"), ("Heights", "6 levels"), ("Folded", "Flat, 2 cm")],
+    "P9": [("Back", "Breathable mesh"), ("Support", "Adjustable lumbar"), ("Arms", "3D adjustable"), ("Max load", "120 kg")],
+    "P10": [("Light", "LED, 3 colour temperatures"), ("Dimmer", "Touch, stepless"), ("Power", "USB-C, 8 W"), ("Height", "40 cm")],
+    "P11": [("Capacity", "1 TB"), ("Read speed", "Up to 1000 MB/s"), ("Connection", "USB-C 3.2"), ("Weight", "45 g")],
+    "P12": [("Size", "34 inch, curved"), ("Resolution", "3440 x 1440"), ("Refresh rate", "144 Hz"), ("Panel", "VA")],
+}
+
+# Product pictures are drawings in storefront/img/<id>.svg, served at /static/img/<id>.svg.
+# A product without one (say, a new one the owner just added) gets None, and the page draws
+# its coloured initials instead.
+IMG_DIR = Path(__file__).resolve().parents[3] / "storefront" / "img"
+
+
+def image_url(product_id: str) -> str | None:
+    return f"/static/img/{product_id}.svg" if (IMG_DIR / f"{product_id}.svg").exists() else None
+
+
 SAMPLE = {
     "products": [
         ("P1", "Wireless Mouse", 19.99, 42, 10, "Accessories", "A comfortable 2.4 GHz wireless mouse with a quiet click and a battery that lasts about a year.", None),

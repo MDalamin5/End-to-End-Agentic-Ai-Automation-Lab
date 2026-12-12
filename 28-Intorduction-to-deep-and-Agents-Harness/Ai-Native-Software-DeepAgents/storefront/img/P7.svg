@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+<defs><radialGradient id="bg" gradientUnits="userSpaceOnUse" cx="200" cy="160" r="330"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#fbe5da"/></radialGradient>
+<linearGradient id="screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b8def"/><stop offset=".55" stop-color="#7a5cf0"/><stop offset="1" stop-color="#e0679b"/></linearGradient>
+<linearGradient id="alu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e7ee"/><stop offset="1" stop-color="#aeb4c2"/></linearGradient>
+<linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<rect x="-1000" y="-1000" width="2400" height="2400" fill="url(#bg)"/>
+<ellipse cx="200" cy="322" rx="80" ry="13" fill="#1b1e27" opacity=".13"/>
+
+<path d="M160 250 L150 318 L250 318 L240 250 Z" fill="#4a5060"/>
+<rect x="88" y="150" width="224" height="100" rx="50" fill="#2c303b"/>
+<circle cx="200" cy="200" r="40" fill="#1a1d24"/><circle cx="200" cy="200" r="28" fill="#2f3d6b"/><circle cx="200" cy="200" r="14" fill="#11131a"/>
+<circle cx="190" cy="190" r="6" fill="#ffffff" opacity=".6"/>
+<circle cx="132" cy="200" r="5" fill="#4ade80"/>
+<rect x="268" y="192" width="22" height="4" rx="2" fill="#8a91a3"/><rect x="268" y="202" width="22" height="4" rx="2" fill="#8a91a3"/>
+<rect x="88" y="150" width="224" height="100" rx="50" fill="url(#shine)"/>
+</svg>

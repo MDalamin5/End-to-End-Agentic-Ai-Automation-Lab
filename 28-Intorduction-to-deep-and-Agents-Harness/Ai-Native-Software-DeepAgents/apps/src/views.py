@@ -3,6 +3,8 @@
 Analogy: a shop window. The window is rebuilt from the shelves every time you look, so a card
 can never show an old price or a stale stock count.
 """
+from datetime import date, timedelta
+
 from .tools import db
 from .tools.store import list_orders
 
@@ -23,6 +25,8 @@ def products(ids: list[str] | None = None) -> list[dict]:
         "SELECT p.*, ROUND(AVG(r.stars), 1) AS rating, COUNT(r.stars) AS rating_count "
         "FROM products p LEFT JOIN reviews r ON r.product_id = p.id GROUP BY p.id "
         f"ORDER BY {_BY_NUMBER.replace('id', 'p.id')}")
+    for r in rows:
+        r["image"] = db.image_url(r["id"])
     return _pick(rows, ids)
 
 
@@ -31,18 +35,34 @@ def product(product_id: str) -> dict | None:
     return rows[0] if rows else None
 
 
+def arrives_by(today: date) -> str:
+    """When an order placed today arrives: 3 working days later, weekends skipped. "Wed 16 Dec".
+    Like a courier: it packs on the next working day and drives for two more, but never on a weekend."""
+    day, left = today, 3
+    while left:
+        day += timedelta(days=1)
+        if day.weekday() < 5:   # Monday=0 ... Friday=4
+            left -= 1
+    return f"{day:%a} {day.day} {day:%b}"   # day.day, not %-d: that flag does not exist on Windows
+
+
 def product_page(product_id: str) -> dict | None:
     """Everything the product page shows: the product, its reviews and a few related products."""
     found = product(product_id)
     if not found:
         return None
     reviews = db.query("SELECT author, stars, title, body FROM reviews WHERE product_id = ? ORDER BY rowid DESC", (product_id,))
-    same = [p for p in products() if p["category"] == found["category"] and p["id"] != product_id]
-    same.sort(key=lambda p: p["stock"] == 0)  # things you can buy first
+    # "You might also like": like a shop assistant pointing along the shelf. Same category first,
+    # then the rest of the shop, so a category with one product still gets a full row.
+    # Within each group: things you can buy first, then the best rated.
+    others = [p for p in products() if p["id"] != product_id]
+    others.sort(key=lambda p: (p["category"] != found["category"], p["stock"] == 0, -(p["rating"] or 0)))
     # The "5 stars: 2, 4 stars: 1 ..." bars above the reviews. Every star level is listed, even at 0,
     # so the page always draws five bars.
     stars = {str(n): sum(r["stars"] == n for r in reviews) for n in (5, 4, 3, 2, 1)}
-    return {**found, "reviews": reviews, "stars": stars, "related": same[:4]}
+    return {**found, "reviews": reviews, "stars": stars, "related": others[:4],
+            "specs": [list(row) for row in db.SPECS.get(product_id, [])],
+            "arrives_by": arrives_by(date.today()) if found["stock"] > 0 else None}
 
 
 SORTS = {

@@ -108,7 +108,7 @@ function drawCartPage() {
   }
   const lines = cart.lines.map((l) => `
     <div class="cart-row">
-      <a class="product-link" href="/product/${esc(l.product_id)}">${picture(l.name)}</a>
+      <a class="product-link" href="/product/${esc(l.product_id)}">${picture(l.name, l.image)}</a>
       <div><a class="product-link card-title" href="/product/${esc(l.product_id)}">${esc(l.name)}</a>
         <div class="card-sub">${money(l.price)} each${l.qty >= l.stock ? " · max in stock" : ""}</div>
         <button type="button" class="linkbtn" data-remove="${esc(l.product_id)}">Remove</button></div>
@@ -138,7 +138,7 @@ async function loadShortlist() {
 }
 
 function railRow(p, extra) {
-  return `<a class="product-link rail-row" href="/product/${esc(p.id)}">${picture(p.name)}<span><strong>${esc(p.name)}</strong><small>${extra}</small></span></a>`;
+  return `<a class="product-link rail-row" href="/product/${esc(p.id)}">${picture(p.name, p.image)}<span><strong>${esc(p.name)}</strong><small>${extra}</small></span></a>`;
 }
 
 function drawShortlist(likes) {
@@ -225,7 +225,14 @@ function drawProduct(p) {
   viewing = p;
   const state = stockState(p), pct = salePct(p);
   document.title = p.name + " · Shop";
-  const stockText = { ok: `<span class="pill ok">In stock</span> Ships in 1–2 days`, low: `<span class="pill low">Only ${p.stock} left</span> Order soon`, out: `<span class="pill out">Out of stock</span>` }[state];
+  // The server works out the delivery date (3 working days, weekends skipped); it is null when out of stock.
+  const arrives = p.arrives_by ? ` Arrives by <strong>${esc(p.arrives_by)}</strong>` : "";
+  const stockText = { ok: `<span class="pill ok">In stock</span>${arrives}`, low: `<span class="pill low">Only ${p.stock} left</span>${arrives}`, out: `<span class="pill out">Out of stock</span>` }[state];
+  // "5★ ▇▇▇▇ 2": one bar per star level, as wide as its share of the reviews.
+  const breakdown = p.reviews.length ? `<div class="breakdown">${Object.entries(p.stars).reverse().map(([n, count]) => `
+      <div class="bar-row"><span>${n}★</span><span class="bar"><span style="width:${(100 * count) / p.reviews.length}%"></span></span><span class="muted">${count}</span></div>`).join("")}</div>` : "";
+  const specs = p.specs.length ? `<section class="specs"><h3>Specifications</h3><table>${p.specs.map(([label, value]) =>
+      `<tr><th>${esc(label)}</th><td>${esc(value)}</td></tr>`).join("")}</table></section>` : "";
   const reviews = p.reviews.length ? p.reviews.map((r) => `
       <article class="review"><div class="review-head"><span class="stars"><span aria-hidden="true">${"★".repeat(r.stars)}${"☆".repeat(5 - r.stars)}</span></span> <strong>${esc(r.title)}</strong></div>
         <p>${esc(r.body)}</p><span class="muted">${esc(r.author)} · verified buyer</span></article>`).join("")
@@ -234,7 +241,7 @@ function drawProduct(p) {
   $("product").innerHTML = `
     <nav class="crumbs"><a href="/shop" data-route>Shop</a> / <a href="/browse" data-route data-category="${esc(p.category)}">${esc(p.category)}</a> / ${esc(p.name)}</nav>
     <article class="detail">
-      <div class="detail-picture picture-wrap">${picture(p.name)}${pct ? `<span class="tag sale">−${pct}%</span>` : ""}</div>
+      <div class="detail-picture picture-wrap">${picture(p.name, p.image)}${pct ? `<span class="tag sale">−${pct}%</span>` : ""}</div>
       <div class="detail-info">
         <span class="muted">${esc(p.category)} · ${esc(p.id)}</span>
         <h2>${esc(p.name)}</h2>
@@ -251,7 +258,8 @@ function drawProduct(p) {
         <ul class="perks"><li>Free delivery</li><li>30-day returns</li><li>Demo store: no payment taken</li></ul>
       </div>
     </article>
-    <section class="reviews"><h3>Customer reviews</h3>${reviews}</section>
+    ${specs}
+    <section class="reviews"><h3>Customer reviews</h3>${breakdown}${reviews}</section>
     <section class="related">${related}</section>`;
   $("ask-about").onclick = () => askAssistant(`Tell me more about ${p.name} (${p.id}) and show me similar products.`);
 }

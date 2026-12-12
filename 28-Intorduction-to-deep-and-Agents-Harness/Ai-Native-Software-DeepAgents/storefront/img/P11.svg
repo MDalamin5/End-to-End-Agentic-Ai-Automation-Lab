@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+<defs><radialGradient id="bg" gradientUnits="userSpaceOnUse" cx="200" cy="160" r="330"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dceaf8"/></radialGradient>
+<linearGradient id="screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b8def"/><stop offset=".55" stop-color="#7a5cf0"/><stop offset="1" stop-color="#e0679b"/></linearGradient>
+<linearGradient id="alu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e7ee"/><stop offset="1" stop-color="#aeb4c2"/></linearGradient>
+<linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<rect x="-1000" y="-1000" width="2400" height="2400" fill="url(#bg)"/>
+<ellipse cx="200" cy="312" rx="110" ry="13" fill="#1b1e27" opacity=".13"/>
+
+<path d="M260 240 C300 250 320 290 352 296" fill="none" stroke="#2c303b" stroke-width="8" stroke-linecap="round"/>
+<rect x="110" y="118" width="160" height="170" rx="22" fill="#23262f" transform="rotate(-8 190 203)"/>
+<rect x="104" y="110" width="160" height="170" rx="22" fill="#4a5060" transform="rotate(-8 184 195)"/>
+<text x="184" y="210" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#e6e9f0" text-anchor="middle" transform="rotate(-8 184 195)">1TB</text>
+<rect x="160" y="226" width="48" height="6" rx="3" fill="#5b8def" transform="rotate(-8 184 195)"/>
+<rect x="104" y="110" width="160" height="170" rx="22" fill="url(#shine)" transform="rotate(-8 184 195)"/>
+</svg>

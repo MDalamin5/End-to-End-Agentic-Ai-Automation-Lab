@@ -266,7 +266,7 @@ def test_a_product_page_has_rating_reviews_a_sale_price_and_related_products(dem
     assert p["rating"] is not None and p["rating_count"] == len(p["reviews"]) >= 2
     assert {"author", "stars", "title", "body"} <= set(p["reviews"][0])
     assert (p["price"], p["compare_at"]) == (129.0, 159.0)
-    assert p["related"] and all(r["category"] == "Audio" and r["id"] != "P5" for r in p["related"])
+    assert p["related"][0]["category"] == "Audio" and all(r["id"] != "P5" for r in p["related"])  # same category first
 
 
 def test_a_product_without_reviews_has_no_rating():

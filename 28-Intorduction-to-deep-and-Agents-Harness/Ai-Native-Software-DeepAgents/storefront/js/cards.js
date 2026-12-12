@@ -32,7 +32,7 @@ export function productCard(p, mode = "owner") {
   const state = stockState(p);
   if (mode === "shopper") return shopperProductCard(p, state);
   const restock = state === "ok" ? action("Restock", "restock", p) : action("Restock", "restock", p, "primary");
-  return `${picture(p.name)}
+  return `${picture(p.name, p.image)}
     <div class="card-body">
       <div class="card-title">${esc(p.name)}</div>
       <div class="card-sub">${esc(p.id)} · ${money(p.price)}</div>
@@ -72,7 +72,7 @@ function shopperProductCard(p, state) {
   const buy = state === "out"
     ? `<button type="button" class="act" disabled>Out of stock</button>`
     : `<button type="button" class="act primary" data-cart="${esc(p.id)}">Add to cart</button>`;
-  return `<a class="product-link picture-wrap" href="/product/${esc(p.id)}">${picture(p.name)}${badge}</a>
+  return `<a class="product-link picture-wrap" href="/product/${esc(p.id)}">${picture(p.name, p.image)}${badge}</a>
     <div class="card-body">
       <a class="product-link card-title" href="/product/${esc(p.id)}">${esc(p.name)}</a>
       <div class="card-sub">${esc(p.category || "")}</div>
@@ -94,7 +94,7 @@ function pickCard(p) {
   const pct = salePct(p);
   const price = pct ? `<strong class="now">${money(p.price)}</strong> <s class="was">${money(p.compare_at)}</s>` : `<strong class="now">${money(p.price)}</strong>`;
   const low = p.stock > 0 && p.stock <= 3 ? `<span class="tag low">Only ${p.stock} left</span>` : "";   // real stock only: no fake urgency
-  return `<a class="product-link picture-wrap" href="/product/${esc(p.id)}">${picture(p.name)}${low}</a>
+  return `<a class="product-link picture-wrap" href="/product/${esc(p.id)}">${picture(p.name, p.image)}${low}</a>
     <div class="card-body">
       <a class="product-link card-title" href="/product/${esc(p.id)}">${esc(p.name)}</a>
       <div class="card-sub">${esc(p.category || "")}</div>

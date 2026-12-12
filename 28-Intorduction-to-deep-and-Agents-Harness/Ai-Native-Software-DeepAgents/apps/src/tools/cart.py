@@ -22,6 +22,8 @@ def get(thread_id: str) -> dict:
         "SELECT p.id AS product_id, p.name, p.price, p.stock, c.qty, ROUND(p.price * c.qty, 2) AS line_total "
         "FROM carts c JOIN products p ON p.id = c.product_id WHERE c.thread_id = ? "
         "ORDER BY CAST(SUBSTR(p.id, 2) AS INTEGER)", (thread_id,))
+    for l in lines:
+        l["image"] = db.image_url(l["product_id"])
     return {"lines": lines, "count": sum(l["qty"] for l in lines), "total": round(sum(l["line_total"] for l in lines), 2)}
 
 

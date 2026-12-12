@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+<defs><radialGradient id="bg" gradientUnits="userSpaceOnUse" cx="200" cy="160" r="330"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9efe9"/></radialGradient>
+<linearGradient id="screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b8def"/><stop offset=".55" stop-color="#7a5cf0"/><stop offset="1" stop-color="#e0679b"/></linearGradient>
+<linearGradient id="alu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e7ee"/><stop offset="1" stop-color="#aeb4c2"/></linearGradient>
+<linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<rect x="-1000" y="-1000" width="2400" height="2400" fill="url(#bg)"/>
+<ellipse cx="200" cy="330" rx="120" ry="13" fill="#1b1e27" opacity=".13"/>
+
+<rect x="180" y="250" width="40" height="66" fill="url(#alu)"/>
+<path d="M120 326 Q200 304 280 326 Z" fill="#9aa1b0"/>
+<path d="M20 92 Q200 64 380 92 L380 262 Q200 240 20 262 Z" fill="#2c303b"/>
+<path d="M28 100 Q200 73 372 100 L372 252 Q200 230 28 252 Z" fill="url(#screen)"/>
+<path d="M28 210 C120 170 220 240 372 180 L372 252 Q200 230 28 252 Z" fill="#ffffff" opacity=".18"/>
+<path d="M20 92 Q200 64 380 92 L380 262 Q200 240 20 262 Z" fill="url(#shine)"/>
+</svg>

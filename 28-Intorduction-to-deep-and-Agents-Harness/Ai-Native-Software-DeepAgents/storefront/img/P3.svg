@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+<defs><radialGradient id="bg" gradientUnits="userSpaceOnUse" cx="200" cy="160" r="330"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe7fb"/></radialGradient>
+<linearGradient id="screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b8def"/><stop offset=".55" stop-color="#7a5cf0"/><stop offset="1" stop-color="#e0679b"/></linearGradient>
+<linearGradient id="alu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e4e7ee"/><stop offset="1" stop-color="#aeb4c2"/></linearGradient>
+<linearGradient id="shine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+<rect x="-1000" y="-1000" width="2400" height="2400" fill="url(#bg)"/>
+<ellipse cx="210" cy="290" rx="140" ry="13" fill="#1b1e27" opacity=".13"/>
+
+<path d="M70 210 C40 210 34 240 60 250 L90 250" fill="none" stroke="#2c303b" stroke-width="10" stroke-linecap="round"/>
+<rect x="88" y="168" width="240" height="88" rx="22" fill="url(#alu)"/>
+<rect x="88" y="232" width="240" height="24" rx="12" fill="#9aa1b0"/>
+<rect x="112" y="196" width="34" height="16" rx="3" fill="#2c303b"/>
+<rect x="158" y="196" width="26" height="12" rx="2" fill="#2c303b"/><rect x="194" y="196" width="26" height="12" rx="2" fill="#2c303b"/><rect x="230" y="196" width="26" height="12" rx="2" fill="#2c303b"/>
+<rect x="268" y="196" width="22" height="8" rx="2" fill="#2c303b"/><rect x="298" y="196" width="14" height="8" rx="4" fill="#2c303b"/>
+<rect x="88" y="168" width="240" height="88" rx="22" fill="url(#shine)"/>
+</svg>

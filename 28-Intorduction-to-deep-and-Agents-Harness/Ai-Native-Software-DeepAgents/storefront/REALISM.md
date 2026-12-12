@@ -12,20 +12,21 @@ Last checked against the running app on 2026-12-12 (`apps/screenshot.py`).
 - [x] Catalogue with category chips, search and sort (`/browse`)
 - [x] Product page: rating, reviews, sale price, quantity, related products
 - [x] Real low-stock badge ("Only 3 left") and Out of stock state
-- [ ] **Product photos.** Every picture is two initials on a colour gradient (`picture()` in
-      `js/helpers.js`). The single biggest "this is a demo" signal. Idea: a few free stock images
-      in `storefront/img/`, falling back to the gradient.
+- [x] Product pictures: a drawn SVG per demo product in `storefront/img/<id>.svg`; a product
+      without one falls back to coloured initials
 - [ ] Several pictures per product (a small gallery)
-- [ ] Specs table on the product page (size, weight, battery, warranty)
-- [ ] Rating breakdown (how many 5★, 4★ ...) and sorting reviews
-- [ ] "You might also like" shows only 1 product for small categories: fill with near categories
+- [x] Specs table on the product page (`SPECS` in `apps/src/tools/db.py`)
+- [x] Rating breakdown (how many 5★, 4★ ...)
+- [ ] Sorting and filtering reviews
+- [x] "You might also like" always shows 4: same category first, then the best rated elsewhere
 - [ ] Recently viewed products
+- [ ] Mira knows the specs and the delivery date (today only the page shows them)
 - [ ] Colour or size variants (out of scope in spec 11: needs a `variants` table)
 
 ## Trust and delivery
 - [x] "Ships in 1–2 days", free delivery, 30-day returns lines
 - [x] "Verified buyer" on reviews
-- [ ] An expected delivery date ("Arrives by Tue 15 Dec") instead of a fixed phrase
+- [x] An expected delivery date ("Arrives by Wed 16 Dec": 3 working days, weekends skipped)
 - [ ] A delivery cost rule (free over $50, otherwise a fee) so the cart total can change
 - [ ] Returns and shipping pages behind those links
 

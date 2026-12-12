@@ -134,6 +134,18 @@ shadow. Status is never colour alone: low stock and order status have text label
 - **Found while testing live:** the model can call two tools at once (two threads). `db.connect` now builds
   and upgrades a database under a lock, and marks it done only after every table exists.
 
+## 5f. Realism checklist items (added later)
+
+The list of what is built and what is next lives in [REALISM.md](REALISM.md). Decisions:
+
+- **Pictures are drawn SVGs**, one per demo product in `img/<id>.svg`, not stock photos: no downloads
+  and no licences. The server sends `image` (or null) on products and cart lines (`db.image_url`), so
+  the page never guesses a file name. Each drawing's background reaches past its frame, so the whole
+  object shows in wide and square boxes alike.
+- **The server works out the delivery date** (`views.arrives_by`: 3 working days), so it can be tested
+  with fixed dates. Out of stock = no date.
+- **Specs are plain data** (`SPECS` in `db.py`, next to `TAGS`): nothing in the shop changes them.
+
 ## 6. Out of scope
 
 Login or multiple users, a chat history sidebar (the agent remembers the thread, the page does not

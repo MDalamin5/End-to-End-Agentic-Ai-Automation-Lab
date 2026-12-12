@@ -30,7 +30,9 @@ export function initials(name) {
   return (words[0]?.[0] || "?") + (words[1]?.[0] || words[0]?.[1] || "");
 }
 
-export function picture(name) {
+// A product's picture: its drawing when the server has one (`image`), else coloured initials.
+export function picture(name, image) {
+  if (image) return `<div class="picture photo"><img src="${esc(image)}" alt="${esc(name)}" loading="lazy"></div>`;
   const h = hue(name);
   const style = `background: linear-gradient(135deg, hsl(${h} 70% 55%), hsl(${(h + 40) % 360} 75% 40%))`;
   return `<div class="picture" style="${style}" aria-hidden="true">${esc(initials(name).toUpperCase())}</div>`;
