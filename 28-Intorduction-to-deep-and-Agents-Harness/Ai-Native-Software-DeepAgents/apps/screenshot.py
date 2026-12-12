@@ -26,11 +26,15 @@ def main() -> None:
     size = {"width": 390, "height": 844} if "--mobile" in sys.argv else {"width": 1400, "height": 900}
 
     with sync_playwright() as p:
-        browser = p.chromium.launch()
+        browser = p.chromium.launch(channel="chrome")  # the Google Chrome already on this machine
         page = browser.new_page(viewport=size)
         errors = []
-        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        # Script errors, and any file the page asked for but did not get (with its address).
+        # Chrome's own "Failed to load resource" line is skipped: it never says which file.
+        page.on("console", lambda m: errors.append(m.text)
+                if m.type == "error" and not m.text.startswith("Failed to load resource") else None)
         page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("response", lambda r: errors.append(f"{r.status} {r.url}") if r.status >= 400 else None)
 
         page.goto(BASE + path, wait_until="networkidle")
         page.wait_for_timeout(1500)  # give the chat greeting and cards a moment to draw
