@@ -168,3 +168,4 @@ These exist, but you don't need them to understand the agent:
 | Subagent | A helper with its own tools and fresh context |
 | Checkpointer | Saved conversation state, keyed by `thread_id` |
 | Interrupt | A hard pause that waits for a human decision |
+
