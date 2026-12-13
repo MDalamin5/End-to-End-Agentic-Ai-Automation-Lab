@@ -12,6 +12,7 @@
 
 [Overview](#-overview) •
 [Key Highlights](#-key-highlights) •
+[Featured Project](#-featured-project-ai-native-e-commerce-store) •
 [Agent Harness](#-what-is-an-agent-harness) •
 [Project Architecture](#-repository-modules--projects) •
 [Tech Stack](#️-tech-stack--tools) •
@@ -36,7 +37,22 @@ Whether you are looking to build highly reliable Agentic workflows using **LangG
 * **Production RAG Systems**: Implementation of Hybrid Search, BM25, LlamaParse, Semantic Routing, and Long/Short-Term Memory (Mem0).
 * **AI Workflow Automation**: Zero-code/low-code multi-agent orchestration using **n8n** and **LangFlow**.
 * **LLM Fine-Tuning & Serving**: Hands-on pipelines for fine-tuning with **LoRA/Unsloth** and deploying high-throughput inference endpoints with **vLLM**.
-* **End-to-End Products**: Complete full-stack implementations of an AI Interviewer, a Production ATS, and SynapseAI (a stateful, persistent chatbot).
+* **End-to-End Products**: Complete full-stack implementations of an AI Interviewer, a Production ATS, SynapseAI (a stateful, persistent chatbot) and an **AI-native e-commerce store** run entirely from chat.
+
+---
+
+## ⭐ Featured Project: AI-Native E-Commerce Store
+
+**Run an entire online shop from one chat window.** The store owner types requests like *"Restock everything that is low and tell me the cost"*, and a **Deep Agent** plans the steps, uses safe tools on the store's data and reports back. Shoppers meet **Mira**, an AI shopping assistant who suggests two or three products at a time and adapts to *Like* and *Not for me*.
+
+![Owner Console: AI agent chat with a live store dashboard](28-Intorduction-to-deep-and-Agents-Harness/Ai-Native-Software-DeepAgents/docs/images/owner-console.png)
+
+* **Deep Agents** (`create_deep_agent`): planning with `write_todos`, a read-only analyst subagent, persistent SQLite memory.
+* **Human-in-the-loop** with LangGraph `interrupt()`: cancelling orders and price changes over 20% wait for the owner's *Approve*.
+* **Guided shopping**: an ethical AI sales assistant (no fake urgency, honest downsides, respects budgets).
+* **FastAPI streaming** backend and a plain HTML/CSS/JS front end, with 122 tests.
+
+👉 [Project README](28-Intorduction-to-deep-and-Agents-Harness/Ai-Native-Software-DeepAgents/README.md) • [Plain-language guide (no code)](28-Intorduction-to-deep-and-Agents-Harness/Ai-Native-Software-DeepAgents/docs/GUIDE.md) • [Code walkthrough](28-Intorduction-to-deep-and-Agents-Harness/Ai-Native-Software-DeepAgents/LEARN.md)
 
 ---
 
@@ -207,6 +223,7 @@ The lab is structured progressively. Click to expand each module to see the unde
 <br>
 
 * `28-Intorduction-to-deep-and-Agents-Harness`: What an agent harness is, Deep Agents architecture (execution environment, context management, delegation, steering), middleware, system prompts, prompt caching, and search/SQL agents built with `deepagents`.
+* `28-.../Ai-Native-Software-DeepAgents`: **[AI-Native E-Commerce Store](28-Intorduction-to-deep-and-Agents-Harness/Ai-Native-Software-DeepAgents/README.md)**. A full store operated from chat by a deep agent, with human-in-the-loop approvals, an analyst subagent, a streaming FastAPI Owner Console, and Mira, a guided-shopping assistant for customers. Includes a [plain-language guide](28-Intorduction-to-deep-and-Agents-Harness/Ai-Native-Software-DeepAgents/docs/GUIDE.md) for non-technical readers.
 </details>
 
 ---
