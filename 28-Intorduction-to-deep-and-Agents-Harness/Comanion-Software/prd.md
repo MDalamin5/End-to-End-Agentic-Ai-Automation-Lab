@@ -65,14 +65,24 @@ To build production-grade agentic software with `deepagents`, follow this 8-phas
 
 ## Part 3: Flagship PRD — "Companion CRM" (Multi-Agent CRM via One Simple UI)
 
-### 1. Vision & Core Thesis
-**Companion CRM** combines a **complete, real CRM software** with a **Single-Page Proactive AI Companion** sitting on top of it:
-- **The Full CRM Exists Underneath:** Contacts, Companies, Deals/Pipeline, Activities, Support Tickets, Email Drafts, and Analytics all exist as real, full-featured CRM modules and APIs (users can still view or inspect full CRM records/pages whenever they want).
-- **Controlled from One Single Page:** For day-to-day work, the user doesn't have to click through 10 different screens. From **one single Companion Page**, they can control the entire CRM:
+### 1. Vision & Core Thesis (Niche: Small B2B Agencies, 1–25 People)
+**Companion CRM** is a **full B2B Agency CRM** paired with a **Single-Page Proactive AI Companion** built specifically for **founder-led Software, Marketing, Design, and AI/Automation Agencies (1–25 people)**:
+- **Why Small B2B Agencies?** Agency founders juggle client delivery and sales simultaneously. They constantly forget to follow up on sent proposals, let warm leads go cold for 10+ days, and miss retainer renewals — losing $10k–$30k deals because nobody has time to maintain HubSpot or Pipedrive.
+- **The Full CRM Exists Underneath:** Accounts (Clients/Prospects), Contacts, Deals (Project Builds, Paid Discovery Sprints, Monthly Retainers), Activities, Support/Delivery Tickets, Email Drafts, and Revenue Forecasts all exist as real, full-featured CRM modules and APIs.
+- **Controlled from One Single Page:** From **one single Companion Page**, the founder/sales lead controls the entire CRM:
   - The agent **tells you what you need to do right now, today, and tomorrow**.
-  - It tracks what you already finished (e.g., *"You completed 3 activities today"*) and immediately spots **what you missed or still need to do** (*"2 overdue follow-ups need attention"*).
-  - For every recommended action, it gives **live tactical coaching** (e.g., *"Call Sarah at Acme Corp now — mention their resolved ticket and offer a 10% Q4 discount if they sign by Friday"*) and **creates the activity/draft for you** on one click.
+  - It tracks what you already finished (e.g., *"You completed 3 activities today"*) and immediately spots **what you missed or still need to do** (*"2 overdue proposal follow-ups need attention"*).
+  - For every recommended action, it gives **live agency deal coaching** (e.g., *"Call Sarah at NovaTech now — her $18k redesign proposal has been sitting 5 days. If budget is the blocker, offer a $3k 2-week Paid Discovery Sprint or a 10% fast-sign discount if signed by Friday"*) and **creates the activity/draft for you** on one click.
   - Powered underneath by a **DeepAgents Multi-Agent Harness** sharing the exact same database and service layer as the full CRM.
+
+### 1.2 Target Niche Profile & Go-To-Market Fit
+| Attribute | Detail |
+|---|---|
+| **Target Customer** | Small B2B Agencies (Web/Software Dev, Performance Marketing, Branding/Design, AI/Automation — 1 to 25 staff) |
+| **Primary Buyer & User** | Agency Founder / Managing Partner (and 1–3 Account Executives or Account Managers) |
+| **Core Deals Tracked** | Fixed-Scope Projects ($5k–$50k), Paid Discovery Sprints ($2k–$6k), Monthly Retainers ($3k–$15k/mo) |
+| **Top Pain Points** | Proposals going cold after sending; missed follow-ups during heavy delivery weeks; surprise retainer churn; zero time for manual CRM forms |
+| **Value Prop & Pricing** | *"$79–$149/mo — if it saves just ONE lost $15k deal or retainer per year, it pays for itself 10–20×."* |
 
 ### 1.5 Companion Agent Checklist (What the Agent Does for the User)
 - [ ] **Morning & Live "Do This Now" Briefing:** Tells the user the exact #1 action to take right now, plus today's prioritized queue and tomorrow's plan.
