@@ -66,10 +66,22 @@ To build production-grade agentic software with `deepagents`, follow this 8-phas
 ## Part 3: Flagship PRD — "Companion CRM" (Multi-Agent CRM via One Simple UI)
 
 ### 1. Vision & Core Thesis
-Traditional CRMs (Salesforce, HubSpot) force humans to click through dozens of tabs, forms, filters, and report builders. **Companion CRM** flips the model:
-- The **CRM database and business logic** sit behind a **DeepAgents Harness**.
-- **Specialized Subagents** handle distinct CRM domains (Leads, Pipeline, Outreach, Support, Analytics).
-- The user operates the **entire software through one simple, unified UI** — typing or speaking natural goals (e.g., *"Find all stalled enterprise deals over $20k, research their latest news, draft personalized follow-up emails, and queue them for my approval"*).
+**Companion CRM** combines a **complete, real CRM software** with a **Single-Page Proactive AI Companion** sitting on top of it:
+- **The Full CRM Exists Underneath:** Contacts, Companies, Deals/Pipeline, Activities, Support Tickets, Email Drafts, and Analytics all exist as real, full-featured CRM modules and APIs (users can still view or inspect full CRM records/pages whenever they want).
+- **Controlled from One Single Page:** For day-to-day work, the user doesn't have to click through 10 different screens. From **one single Companion Page**, they can control the entire CRM:
+  - The agent **tells you what you need to do right now, today, and tomorrow**.
+  - It tracks what you already finished (e.g., *"You completed 3 activities today"*) and immediately spots **what you missed or still need to do** (*"2 overdue follow-ups need attention"*).
+  - For every recommended action, it gives **live tactical coaching** (e.g., *"Call Sarah at Acme Corp now — mention their resolved ticket and offer a 10% Q4 discount if they sign by Friday"*) and **creates the activity/draft for you** on one click.
+  - Powered underneath by a **DeepAgents Multi-Agent Harness** sharing the exact same database and service layer as the full CRM.
+
+### 1.5 Companion Agent Checklist (What the Agent Does for the User)
+- [ ] **Morning & Live "Do This Now" Briefing:** Tells the user the exact #1 action to take right now, plus today's prioritized queue and tomorrow's plan.
+- [ ] **Completed vs. Missed Activity Tracking:** Sees that the user completed *N* activities, suggests the next logical activity immediately, and surfaces missed/overdue activities that are slipping.
+- [ ] **Automatic Activity Creation:** Proposes and creates follow-up calls, emails, and tasks with one click (no manual form filling).
+- [ ] **Pre-Call & Deal Coaching:** Before a call, tells the user *why* to call, key talking points, open support issues to address, and **what offer or discount to propose** (within company discount guardrails in `AGENTS.md`).
+- [ ] **Post-Activity Chain Reaction:** As soon as the user completes an activity (e.g., logs a call outcome), automatically recommends the next step (e.g., *"Send revised proposal with 10% discount and schedule Thursday check-in"*).
+- [ ] **One-Click Drafts & Safe Execution:** Pre-drafts emails/proposals in the workspace and pauses risky actions (`send_email`, discount/stage changes) for quick human approval (HITL).
+- [ ] **On-Demand Chat & Deep Analysis:** Still handles any ad-hoc natural-language request (lead scoring, pipeline audits, revenue forecasts, churn checks) from the same single page.
 
 ### 2. High-Level Architecture
 
@@ -80,6 +92,7 @@ flowchart TD
     ORCH["Orchestrator DeepAgent (Harness)\nPlanning | Filesystem | Memory | Skills | HITL"]
 
     subgraph Subagents ["Specialized CRM Subagents (Isolated Contexts)"]
+        S0["Companion Coach Agent\n(Do-Now Queue, Missed Tasks, Call/Discount Coaching)"]
         S1["Lead & Enrichment Agent\n(Research, Scoring, Deduplication)"]
         S2["Pipeline & Deal Agent\n(Stages, Hygiene, Next Steps)"]
         S3["Outreach & Comms Agent\n(Emails, Proposals, Follow-ups)"]
@@ -95,10 +108,10 @@ flowchart TD
 
     UI <--> API
     API <--> ORCH
-    ORCH --> S1 & S2 & S3 & S4 & S5
-    S1 & S2 & S3 & S4 & S5 --> DB
-    S1 & S2 & S3 & S4 & S5 --> FS
-    S1 & S2 & S3 & S4 & S5 --> MCP
+    ORCH --> S0 & S1 & S2 & S3 & S4 & S5
+    S0 & S1 & S2 & S3 & S4 & S5 --> DB
+    S0 & S1 & S2 & S3 & S4 & S5 --> FS
+    S0 & S1 & S2 & S3 & S4 & S5 --> MCP
 ```
 
 ### 3. How Different CRM Problems Map to the Agent Harness
@@ -116,19 +129,16 @@ flowchart TD
 
 Instead of complex navigation menus, the entire CRM lives on **one clean screen** with 3 synchronized panes:
 
-1. **Command & Conversation Pane (Left / Primary):**
-   - Single natural-language input bar with quick slash commands (`/pipeline`, `/leads`, `/forecast`, `/drafts`).
-   - Streams live agent reasoning, subagent delegation badges (e.g., *"Delegating to Analytics Agent..."*), and concise answers.
-2. **Live Dynamic Workspace Canvas (Center / Right):**
-   - Automatically renders whatever the user is working on based on the agent's structured output or virtual workspace files:
-     - Interactive Lead/Deal Tables
-     - Account 360° Summary Cards
-     - Editable Email/Proposal Drafts
-     - Generated Charts & Forecast Reports
-   - Users can also click directly on items to trigger follow-up agent actions (e.g., click a deal row -> *"Draft follow-up"*).
+1. **Today & Tomorrow Action Feed (Left / Primary Focus):**
+   - **Progress Bar:** *"3 completed today · 2 missed/overdue · 4 recommended next"*.
+   - **Do This Right Now Card:** Top-priority action with exact coaching (*"Call Sarah @ Acme — offer 10% Q4 discount if signed by Friday"*) and one-click buttons (**Create & Start**, **Draft Email**, **Snooze**, **Done**).
+   - **Missed / Overdue & Tomorrow Tabs:** Shows neglected activities that need immediate recovery plus tomorrow's pre-built plan.
+2. **Companion Chat & Live Workspace Canvas (Center / Right):**
+   - Single natural-language input bar with quick actions (`/now`, `/missed`, `/pipeline`, `/forecast`).
+   - Streams live agent reasoning, subagent delegation badges, and dynamically renders the active context (Call Brief & Discount Guide, Deal 360° Card, Editable Email Draft, or Forecast Report).
 3. **Live Plan & HITL Approval Drawer (Top Bar / Collapsible Panel):**
    - **Plan Tracker:** Live checklist synced from the agent's `write_todos` state.
-   - **Approval Queue:** Paused sensitive tool calls showing exact payloads (e.g., email recipient, subject, body, or DB mutation) with **Approve**, **Edit & Approve**, and **Reject** buttons.
+   - **Approval Queue:** Paused sensitive tool calls (sending emails, applying discounts/stage changes, merging contacts) with **Approve**, **Edit & Approve**, and **Reject** buttons.
 
 ### 5. Safety, Permissions & Guardrails
 - **Tiered Tool Permissions:**
