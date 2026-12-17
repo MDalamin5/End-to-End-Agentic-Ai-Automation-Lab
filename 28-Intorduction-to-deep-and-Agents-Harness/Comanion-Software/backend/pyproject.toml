@@ -1,0 +1,25 @@
+[project]
+name = "companion-crm-backend"
+version = "0.1.0"
+description = "Backend for Companion CRM (Small B2B Agencies) powered by LangChain DeepAgents"
+requires-python = ">=3.11"
+dependencies = [
+    "deepagents",
+    "fastapi",
+    "uvicorn[standard]",
+    "sqlalchemy>=2.0",
+    "pydantic>=2.0",
+    "pydantic-settings>=2.0",
+    "langchain-core",
+    "langgraph",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "httpx",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
