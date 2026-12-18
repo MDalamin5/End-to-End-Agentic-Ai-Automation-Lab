@@ -1,0 +1,7 @@
+data/
+workspace/
+.env
+__pycache__/
+.pytest_cache/
+*.db
+*.sqlite3
