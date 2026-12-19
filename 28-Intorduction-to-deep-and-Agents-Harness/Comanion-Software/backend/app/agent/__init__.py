@@ -1,1 +1,1 @@
-"""DeepAgents harness, subagents, middleware, and tools."""
+"""Companion CRM DeepAgents harness package."""
