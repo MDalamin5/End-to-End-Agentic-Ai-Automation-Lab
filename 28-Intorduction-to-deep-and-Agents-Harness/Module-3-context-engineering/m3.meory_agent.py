@@ -8,7 +8,7 @@ from model import model
 store = InMemoryStore()
 memory_path = "/memories/AGENTS.md"
 store_memory_path = "/AGENTS.md"
-demo_context = {"workspace_id": "acme", "user_id": "u_alex"}
+demo_context = {"workspace_id": "byv", "user_id": "u_alamin"}
 
 
 def namespace_from_context(context):
