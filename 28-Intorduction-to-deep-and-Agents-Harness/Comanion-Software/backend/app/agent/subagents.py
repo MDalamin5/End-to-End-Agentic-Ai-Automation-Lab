@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from deepagents import SubAgent
 
+from app.agent.middleware import AuditLogMiddleware, RBACMiddleware
 from app.agent.prompts import (
     ANALYTICS_AGENT_SYSTEM_PROMPT,
     COMPANION_COACH_SYSTEM_PROMPT,
@@ -102,6 +103,8 @@ def build_subagents(
     else:
         rsn_model = settings.reasoning_model
 
+    shared_middleware = [RBACMiddleware(), AuditLogMiddleware()]
+
     return [
         SubAgent(
             name="companion_coach_agent",
@@ -113,6 +116,7 @@ def build_subagents(
             system_prompt=COMPANION_COACH_SYSTEM_PROMPT,
             tools=COMPANION_COACH_TOOLS,
             model=rsn_model,
+            middleware=list(shared_middleware),
             skills=[SKILLS_VIRTUAL_ROOT],
         ),
         SubAgent(
@@ -124,6 +128,7 @@ def build_subagents(
             system_prompt=LEAD_AGENT_SYSTEM_PROMPT,
             tools=list(LEAD_TOOLS),
             model=std_model,
+            middleware=list(shared_middleware),
             skills=[SKILLS_VIRTUAL_ROOT],
         ),
         SubAgent(
@@ -135,6 +140,7 @@ def build_subagents(
             system_prompt=PIPELINE_AGENT_SYSTEM_PROMPT,
             tools=list(PIPELINE_TOOLS),
             model=std_model,
+            middleware=list(shared_middleware),
             skills=[SKILLS_VIRTUAL_ROOT],
         ),
         SubAgent(
@@ -146,6 +152,7 @@ def build_subagents(
             system_prompt=OUTREACH_AGENT_SYSTEM_PROMPT,
             tools=OUTREACH_SUBAGENT_TOOLS,
             model=rsn_model,
+            middleware=list(shared_middleware),
             skills=[SKILLS_VIRTUAL_ROOT],
         ),
         SubAgent(
@@ -157,6 +164,7 @@ def build_subagents(
             system_prompt=SUPPORT_AGENT_SYSTEM_PROMPT,
             tools=SUPPORT_SUBAGENT_TOOLS,
             model=std_model,
+            middleware=list(shared_middleware),
             skills=[SKILLS_VIRTUAL_ROOT],
         ),
         SubAgent(
@@ -168,6 +176,7 @@ def build_subagents(
             system_prompt=ANALYTICS_AGENT_SYSTEM_PROMPT,
             tools=list(ANALYTICS_TOOLS),
             model=rsn_model,
+            middleware=list(shared_middleware),
             skills=[SKILLS_VIRTUAL_ROOT],
         ),
     ]

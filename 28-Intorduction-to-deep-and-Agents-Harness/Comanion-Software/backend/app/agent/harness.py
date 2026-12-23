@@ -12,6 +12,7 @@ from deepagents.backends.protocol import EditResult, FileUploadResponse, WriteRe
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.store.memory import InMemoryStore
 
+from app.agent.middleware import AuditLogMiddleware, RBACMiddleware
 from app.agent.prompts import ORCHESTRATOR_SYSTEM_PROMPT
 from app.agent.subagents import SKILLS_VIRTUAL_ROOT, build_subagents
 from app.config import settings
@@ -200,11 +201,16 @@ def build_companion_agent(
             mode="deny",
         ),
     ]
+    custom_middleware = [
+        RBACMiddleware(),
+        AuditLogMiddleware(),
+    ]
 
     return create_deep_agent(
         model=orchestrator_model,
         system_prompt=ORCHESTRATOR_SYSTEM_PROMPT,
         subagents=subagents,
+        middleware=custom_middleware,
         backend=composite_backend,
         skills=[SKILLS_VIRTUAL_ROOT],
         memory=[AGENTS_MD_VIRTUAL_PATH],
