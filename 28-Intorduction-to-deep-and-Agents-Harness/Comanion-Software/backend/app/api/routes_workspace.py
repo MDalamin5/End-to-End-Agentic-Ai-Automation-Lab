@@ -1,0 +1,79 @@
+"""Workspace file inspection and service health endpoints."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from fastapi import APIRouter, HTTPException
+from sqlalchemy import text
+
+from app.config import settings
+from app.db.database import get_session
+
+router = APIRouter(tags=["workspace"])
+
+
+def _resolve_workspace_root() -> Path:
+    root = settings.workspace_dir.resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
+@router.get("/health")
+def health_check() -> dict[str, Any]:
+    """Service, DB, and workspace health check."""
+    db_ok = False
+    try:
+        with get_session() as db:
+            db.execute(text("SELECT 1"))
+            db_ok = True
+    except Exception:
+        db_ok = False
+
+    return {
+        "status": "ok" if db_ok else "degraded",
+        "app": settings.app_name,
+        "database": "connected" if db_ok else "error",
+        "default_model": settings.default_model,
+        "reasoning_model": settings.reasoning_model,
+    }
+
+
+@router.get("/api/v1/workspace/files")
+def list_workspace_files() -> dict[str, Any]:
+    """List reports, proposals, and artifacts saved under /workspace."""
+    root = _resolve_workspace_root()
+    files: list[dict[str, Any]] = []
+    for path in sorted(root.rglob("*")):
+        if path.is_file():
+            rel = path.relative_to(root).as_posix()
+            stat = path.stat()
+            files.append(
+                {
+                    "path": rel,
+                    "virtual_path": f"/workspace/{rel}",
+                    "size_bytes": stat.st_size,
+                }
+            )
+    return {"root": "/workspace", "files": files}
+
+
+@router.get("/api/v1/workspace/files/{file_path:path}")
+def read_workspace_file(file_path: str) -> dict[str, Any]:
+    """Read a text artifact or report from /workspace with path-traversal protection."""
+    root = _resolve_workspace_root()
+    candidate = (root / file_path).resolve()
+    try:
+        candidate.relative_to(root)
+    except ValueError as exc:
+        raise HTTPException(status_code=403, detail="Access outside /workspace is forbidden.") from exc
+
+    if not candidate.exists() or not candidate.is_file():
+        raise HTTPException(status_code=404, detail=f"Workspace file not found: {file_path}")
+
+    return {
+        "path": candidate.relative_to(root).as_posix(),
+        "virtual_path": f"/workspace/{candidate.relative_to(root).as_posix()}",
+        "content": candidate.read_text(encoding="utf-8", errors="replace"),
+    }
