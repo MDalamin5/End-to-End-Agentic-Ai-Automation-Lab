@@ -1,0 +1,385 @@
+import { useCallback, useEffect, useState } from "react";
+import {
+  Activity as ActivityIcon,
+  Briefcase,
+  Building2,
+  FolderOpen,
+  History,
+  LifeBuoy,
+  Mail,
+  ShieldAlert,
+  Sparkles,
+  Users,
+} from "lucide-react";
+import { api } from "./api/client";
+import type {
+  ChatTurn,
+  CompanionBriefing,
+  CrmSnapshot,
+  HealthResponse,
+  NavTab,
+  PendingApprovalItem,
+  PlanTodo,
+  UIArtifact,
+  UserRole,
+} from "./api/types";
+import { CommandCenter } from "./components/CommandCenter";
+import { CompanionChat } from "./components/CompanionChat";
+import { CrmViews } from "./components/CrmViews";
+import { HitlApprovalModal } from "./components/HitlApprovalModal";
+import { KpiBar } from "./components/KpiBar";
+
+const NAV_ITEMS: { id: NavTab; label: string; icon: typeof Sparkles }[] = [
+  { id: "command", label: "Command Center", icon: Sparkles },
+  { id: "deals", label: "Deals & Pipeline", icon: Briefcase },
+  { id: "companies", label: "Companies", icon: Building2 },
+  { id: "contacts", label: "Contacts", icon: Users },
+  { id: "activities", label: "Activities", icon: ActivityIcon },
+  { id: "tickets", label: "Tickets", icon: LifeBuoy },
+  { id: "drafts", label: "Email Drafts", icon: Mail },
+  { id: "workspace", label: "Workspace", icon: FolderOpen },
+  { id: "audit", label: "Audit Logs", icon: History },
+];
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState<NavTab>("command");
+  const [userRole, setUserRole] = useState<UserRole>("manager");
+  const [threadId] = useState(() => `ui-${Math.random().toString(36).slice(2, 10)}`);
+
+  const [health, setHealth] = useState<HealthResponse | null>(null);
+  const [snapshot, setSnapshot] = useState<CrmSnapshot | null>(null);
+  const [briefing, setBriefing] = useState<CompanionBriefing | null>(null);
+  const [approvals, setApprovals] = useState<PendingApprovalItem[]>([]);
+  const [showApprovals, setShowApprovals] = useState(false);
+
+  const [loadingBriefing, setLoadingBriefing] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const [streaming, setStreaming] = useState(false);
+
+  const loadCoreState = useCallback(async () => {
+    try {
+      const [h, s, b, a] = await Promise.all([
+        api.getHealth(),
+        api.getSnapshot(),
+        api.getBriefing(),
+        api.getPendingApprovals(),
+      ]);
+      setHealth(h);
+      setSnapshot(s);
+      setBriefing(b);
+      setApprovals(a);
+    } catch {
+      setHealth(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadCoreState();
+  }, [loadCoreState]);
+
+  const handleRefreshBriefing = async () => {
+    setLoadingBriefing(true);
+    try {
+      const updated = await api.refreshBriefing();
+      setBriefing(updated);
+      setSnapshot(await api.getSnapshot());
+    } finally {
+      setLoadingBriefing(false);
+    }
+  };
+
+  const handleAcceptAction = async (id: number) => {
+    await api.acceptAction(id);
+    await loadCoreState();
+    setRefreshKey((k) => k + 1);
+  };
+
+  const handleSnoozeAction = async (id: number) => {
+    await api.snoozeAction(id, "tomorrow");
+    await loadCoreState();
+  };
+
+  const handleDismissAction = async (id: number) => {
+    await api.dismissAction(id);
+    await loadCoreState();
+  };
+
+  const handleCompleteActivity = async (id: number) => {
+    await api.completeActivity(id);
+    await loadCoreState();
+    setRefreshKey((k) => k + 1);
+  };
+
+  const applySseEvent = (
+    assistantId: string,
+    event: string,
+    data: Record<string, unknown>
+  ) => {
+    setTurns((prev) =>
+      prev.map((turn) => {
+        if (turn.id !== assistantId) return turn;
+        if (event === "token") {
+          return { ...turn, content: `${turn.content}${String(data.content ?? "")}` };
+        }
+        if (event === "plan_update") {
+          return { ...turn, todos: (data.todos as PlanTodo[]) ?? [] };
+        }
+        if (event === "subagent_event") {
+          const next = [
+            ...(turn.subagents ?? []),
+            {
+              agent: String(data.agent ?? "subagent"),
+              status: (data.status === "completed" ? "completed" : "started") as
+                | "started"
+                | "completed",
+              summary: String(data.summary ?? ""),
+            },
+          ];
+          return { ...turn, subagents: next };
+        }
+        if (event === "tool_event") {
+          const next = [
+            ...(turn.tools ?? []),
+            {
+              tool: String(data.tool ?? "tool"),
+              status: (data.status === "done" ? "done" : "running") as "running" | "done",
+              args: data.args as Record<string, unknown> | undefined,
+            },
+          ];
+          return { ...turn, tools: next };
+        }
+        if (event === "workspace_artifact") {
+          return {
+            ...turn,
+            artifacts: [...(turn.artifacts ?? []), data as unknown as UIArtifact],
+          };
+        }
+        if (event === "hitl_interrupt") {
+          const item: PendingApprovalItem = {
+            interrupt_id: String(data.interrupt_id ?? ""),
+            thread_id: String(data.thread_id ?? threadId),
+            agent_name: String(data.agent_name ?? "companion_crm_orchestrator"),
+            tool_name: String(data.tool ?? "unknown_tool"),
+            risk_tier: data.risk_tier === "tier_3" ? "tier_3" : "tier_2",
+            args: (data.args as Record<string, unknown>) ?? {},
+            allowed_decisions: (data.allowed_decisions as string[]) ?? [
+              "approve",
+              "edit",
+              "reject",
+            ],
+          };
+          return { ...turn, interrupts: [...(turn.interrupts ?? []), item] };
+        }
+        if (event === "done") {
+          return { ...turn, streaming: false };
+        }
+        return turn;
+      })
+    );
+  };
+
+  const handleSendChat = async (message: string) => {
+    const userTurnId = `u-${Date.now()}`;
+    const assistantTurnId = `a-${Date.now() + 1}`;
+    setTurns((prev) => [
+      ...prev,
+      { id: userTurnId, role: "user", content: message },
+      { id: assistantTurnId, role: "assistant", content: "", streaming: true },
+    ]);
+    setStreaming(true);
+
+    await api.streamChat(
+      { thread_id: threadId, message, user_role: userRole },
+      {
+        onEvent: (event, data) => applySseEvent(assistantTurnId, event, data),
+        onError: (err) => {
+          setTurns((prev) =>
+            prev.map((t) =>
+              t.id === assistantTurnId
+                ? { ...t, content: `Error: ${err.message}`, streaming: false }
+                : t
+            )
+          );
+        },
+      }
+    );
+
+    setStreaming(false);
+    await loadCoreState();
+    setRefreshKey((k) => k + 1);
+  };
+
+  const handleHitlDecision = async (
+    item: PendingApprovalItem,
+    decision: "approve" | "edit" | "reject",
+    editedArgs?: Record<string, unknown>,
+    feedback?: string
+  ) => {
+    const assistantTurnId = `resume-${Date.now()}`;
+    setTurns((prev) => [
+      ...prev,
+      {
+        id: assistantTurnId,
+        role: "assistant",
+        content: "",
+        streaming: true,
+      },
+    ]);
+    setStreaming(true);
+
+    await api.resumeThread(
+      item.thread_id,
+      { decision, edited_args: editedArgs, feedback, user_role: userRole },
+      {
+        onEvent: (event, data) => applySseEvent(assistantTurnId, event, data),
+        onError: (err) => {
+          setTurns((prev) =>
+            prev.map((t) =>
+              t.id === assistantTurnId
+                ? { ...t, content: `Resume error: ${err.message}`, streaming: false }
+                : t
+            )
+          );
+        },
+      }
+    );
+
+    setStreaming(false);
+    setShowApprovals(false);
+    await loadCoreState();
+    setRefreshKey((k) => k + 1);
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
+      {/* Top Bar */}
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-950/95 px-5 py-3">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-600/30">
+            <Sparkles className="h-4 w-4" />
+          </div>
+          <div>
+            <h1 className="text-sm font-semibold text-white">Companion CRM</h1>
+            <p className="text-[11px] text-slate-400">Small B2B Agency • Proactive AI Harness</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="flex items-center rounded-lg border border-slate-800 bg-slate-900 p-0.5 text-xs">
+            {(["manager", "sales_rep"] as const).map((role) => (
+              <button
+                key={role}
+                type="button"
+                onClick={() => setUserRole(role)}
+                className={`rounded-md px-2.5 py-1 capitalize transition ${
+                  userRole === role
+                    ? "bg-indigo-600 font-medium text-white"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                {role.replace("_", " ")}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowApprovals(true)}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+              approvals.length > 0
+                ? "border-violet-500/60 bg-violet-600/20 text-violet-200 hover:bg-violet-600/30"
+                : "border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800"
+            }`}
+          >
+            <ShieldAlert className="h-3.5 w-3.5" />
+            Approvals ({approvals.length})
+          </button>
+
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] ${
+              health?.status === "ok"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                : "border-rose-500/30 bg-rose-500/10 text-rose-300"
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                health?.status === "ok" ? "bg-emerald-400" : "bg-rose-400"
+              }`}
+            />
+            {health?.status === "ok" ? "Backend Online" : "Backend Offline"}
+          </span>
+        </div>
+      </header>
+
+      {/* Main Workspace */}
+      <div className="flex flex-1 flex-col lg:flex-row">
+        {/* Left Navigation Rail */}
+        <aside className="flex gap-1 overflow-x-auto border-b border-slate-800 bg-slate-950 p-2 lg:w-52 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r lg:p-3">
+          {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setActiveTab(id)}
+              className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition ${
+                activeTab === id
+                  ? "bg-indigo-600/20 text-indigo-300"
+                  : "text-slate-400 hover:bg-slate-900 hover:text-slate-100"
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </aside>
+
+        {/* Center Stage + Right AI Companion Panel */}
+        <main className="flex flex-1 flex-col gap-4 p-4 lg:p-5">
+          <KpiBar snapshot={snapshot} onOpenApprovals={() => setShowApprovals(true)} />
+
+          <div className="grid flex-1 grid-cols-1 gap-4 xl:grid-cols-12">
+            <section className="xl:col-span-7 2xl:col-span-8">
+              {activeTab === "command" ? (
+                <CommandCenter
+                  briefing={briefing}
+                  loading={loadingBriefing}
+                  onRefresh={handleRefreshBriefing}
+                  onAccept={handleAcceptAction}
+                  onSnooze={handleSnoozeAction}
+                  onDismiss={handleDismissAction}
+                  onAskCompanion={handleSendChat}
+                  onCompleteActivity={handleCompleteActivity}
+                />
+              ) : (
+                <CrmViews
+                  tab={activeTab}
+                  refreshKey={refreshKey}
+                  onCompleteActivity={handleCompleteActivity}
+                />
+              )}
+            </section>
+
+            <aside className="h-[680px] xl:sticky xl:top-4 xl:col-span-5 xl:h-[calc(100vh-11rem)] 2xl:col-span-4">
+              <CompanionChat
+                turns={turns}
+                streaming={streaming}
+                onSend={handleSendChat}
+                onOpenApprovals={() => setShowApprovals(true)}
+              />
+            </aside>
+          </div>
+        </main>
+      </div>
+
+      {showApprovals && (
+        <HitlApprovalModal
+          approvals={approvals}
+          busy={streaming}
+          onClose={() => setShowApprovals(false)}
+          onDecide={handleHitlDecision}
+        />
+      )}
+    </div>
+  );
+}
