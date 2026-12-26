@@ -138,10 +138,12 @@ def build_checkpointer(
 
     from langgraph.checkpoint.sqlite import SqliteSaver
 
-    db_path = (sqlite_path or (settings.workspace_dir.parent / "data" / "checkpoints.db")).resolve()
+    db_path = (sqlite_path or settings.checkpoint_db_path).resolve()
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path), check_same_thread=False)
-    return SqliteSaver(conn)
+    saver = SqliteSaver(conn)
+    saver.setup()
+    return saver
 
 
 def build_companion_agent(
