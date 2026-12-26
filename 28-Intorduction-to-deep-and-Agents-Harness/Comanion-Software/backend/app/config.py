@@ -35,6 +35,8 @@ class Settings(BaseSettings):
 
     app_name: str = "Companion CRM Backend"
     database_url: str = f"sqlite:///{(BACKEND_ROOT / 'data' / 'companion_crm.db').as_posix()}"
+    use_sqlite_checkpointer: bool = True
+    checkpoint_db_path: Path = BACKEND_ROOT / "data" / "checkpoints.db"
 
     default_model: str = "openai:gpt-4.1-mini"
     reasoning_model: str = "openai:gpt-4.1"
