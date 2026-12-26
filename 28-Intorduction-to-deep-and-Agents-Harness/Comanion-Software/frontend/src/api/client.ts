@@ -1,15 +1,26 @@
 import type {
   Activity,
+  ActivityCreateInput,
   AuditLogItem,
   CompanionBriefing,
   Company,
+  CompanyCreateInput,
   Contact,
+  ContactCreateInput,
   CrmSnapshot,
   Deal,
+  Deal360,
+  DealCreateInput,
+  DealUpdateInput,
   EmailDraft,
+  EmailDraftCreateInput,
   HealthResponse,
   PendingApprovalItem,
+  ThreadStateResponse,
+  ThreadSummary,
   Ticket,
+  TicketCreateInput,
+  TicketUpdateInput,
   UserRole,
   WorkspaceFileEntry,
 } from "./types";
@@ -95,17 +106,61 @@ export const api = {
   getPendingApprovals: () => requestJson<PendingApprovalItem[]>("/api/v1/approvals/pending"),
 
   getCompanies: () => requestJson<Company[]>("/api/v1/companies"),
+  createCompany: (payload: CompanyCreateInput) =>
+    requestJson<Company>("/api/v1/companies", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   getContacts: () => requestJson<Contact[]>("/api/v1/contacts?limit=100"),
+  createContact: (payload: ContactCreateInput) =>
+    requestJson<Contact>("/api/v1/contacts", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   getDeals: (staleOnly = false) =>
     requestJson<Deal[]>(`/api/v1/deals${staleOnly ? "?stale_only=true" : ""}`),
+  getDeal360: (dealId: number) => requestJson<Deal360>(`/api/v1/deals/${dealId}`),
+  createDeal: (payload: DealCreateInput) =>
+    requestJson<Deal>("/api/v1/deals", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateDeal: (dealId: number, payload: DealUpdateInput) =>
+    requestJson<Deal>(`/api/v1/deals/${dealId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
   getActivities: () => requestJson<Activity[]>("/api/v1/activities?limit=100"),
+  createActivity: (payload: ActivityCreateInput) =>
+    requestJson<Activity>("/api/v1/activities", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
   completeActivity: (activityId: number, outcome?: string) =>
     requestJson<Activity>(`/api/v1/activities/${activityId}/complete`, {
       method: "PATCH",
       body: JSON.stringify({ outcome: outcome ?? "Completed from Companion CRM UI" }),
     }),
   getTickets: () => requestJson<Ticket[]>("/api/v1/tickets"),
+  createTicket: (payload: TicketCreateInput) =>
+    requestJson<Ticket>("/api/v1/tickets", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  updateTicket: (ticketId: number, payload: TicketUpdateInput) =>
+    requestJson<Ticket>(`/api/v1/tickets/${ticketId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
   getEmailDrafts: () => requestJson<EmailDraft[]>("/api/v1/email-drafts"),
+  createEmailDraft: (payload: EmailDraftCreateInput) =>
+    requestJson<EmailDraft>("/api/v1/email-drafts", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getThreads: () => requestJson<ThreadSummary[]>("/api/v1/threads"),
+  getThreadState: (threadId: string) =>
+    requestJson<ThreadStateResponse>(`/api/v1/threads/${encodeURIComponent(threadId)}/state`),
   getAuditLogs: () =>
     requestJson<{ total: number; items: AuditLogItem[] }>("/api/v1/audit-logs?limit=100"),
   getWorkspaceFiles: () =>

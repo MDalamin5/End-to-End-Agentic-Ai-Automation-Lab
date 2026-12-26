@@ -212,3 +212,106 @@ export interface ChatTurn {
   interrupts?: PendingApprovalItem[];
   streaming?: boolean;
 }
+
+export interface ThreadSummary {
+  thread_id: string;
+  last_message_preview: string;
+  message_count: number;
+  has_pending_interrupt: boolean;
+  updated_at: string;
+}
+
+export interface ThreadMessage {
+  id: string | null;
+  type: string;
+  name: string | null;
+  content: string;
+  tool_calls: Array<{ name?: string; args?: Record<string, unknown> }>;
+}
+
+export interface ThreadStateResponse {
+  thread_id: string;
+  messages: ThreadMessage[];
+  todos: PlanTodo[];
+  pending_interrupts: PendingApprovalItem[];
+}
+
+export interface CompanyCreateInput {
+  name: string;
+  domain?: string;
+  industry?: string;
+  employee_count?: number;
+  arr?: number;
+  tier?: Company["tier"];
+  health_score?: number;
+}
+
+export interface ContactCreateInput {
+  company_id: number;
+  full_name: string;
+  email: string;
+  phone?: string;
+  job_title?: string;
+  lead_score?: number;
+  lead_status?: Contact["lead_status"];
+}
+
+export interface DealCreateInput {
+  company_id: number;
+  contact_id: number;
+  title: string;
+  deal_type?: Deal["deal_type"];
+  amount: number;
+  stage?: Deal["stage"];
+  probability?: number;
+  owner?: string;
+}
+
+export interface DealUpdateInput {
+  title?: string;
+  deal_type?: Deal["deal_type"];
+  amount?: number;
+  stage?: Deal["stage"];
+  probability?: number;
+  owner?: string;
+  expected_close_date?: string | null;
+  renewal_date?: string | null;
+}
+
+export interface Deal360 {
+  deal: Deal;
+  company: Company | null;
+  contact: Contact | null;
+  activities: Activity[];
+  open_company_tickets: Ticket[];
+  email_drafts: EmailDraft[];
+}
+
+export interface ActivityCreateInput {
+  entity_type: "contact" | "deal" | "company";
+  entity_id: number;
+  activity_type?: "call" | "email" | "meeting" | "note";
+  summary: string;
+  outcome?: string;
+  status?: Activity["status"];
+}
+
+export interface TicketCreateInput {
+  company_id: number;
+  contact_id: number;
+  subject: string;
+  description?: string;
+  priority?: Ticket["priority"];
+}
+
+export interface TicketUpdateInput {
+  priority?: Ticket["priority"];
+  status?: Ticket["status"];
+}
+
+export interface EmailDraftCreateInput {
+  contact_id: number;
+  deal_id?: number | null;
+  subject: string;
+  body: string;
+}

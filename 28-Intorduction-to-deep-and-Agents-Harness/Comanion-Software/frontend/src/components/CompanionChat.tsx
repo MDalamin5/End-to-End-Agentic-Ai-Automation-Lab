@@ -3,20 +3,26 @@ import {
   Bot,
   CheckCircle2,
   Cpu,
+  History,
   ListTodo,
+  Plus,
   Send,
   ShieldAlert,
   Sparkles,
   Wrench,
 } from "lucide-react";
-import type { ChatTurn } from "../api/types";
+import type { ChatTurn, ThreadSummary } from "../api/types";
 import { ArtifactCard } from "./ArtifactCard";
 
 interface CompanionChatProps {
+  threadId: string;
+  threads: ThreadSummary[];
   turns: ChatTurn[];
   streaming: boolean;
   onSend: (message: string) => void;
   onOpenApprovals: () => void;
+  onSelectThread: (threadId: string) => void;
+  onNewThread: () => void;
 }
 
 const QUICK_PROMPTS = [
@@ -31,16 +37,24 @@ function stripArtifactBlocks(text: string): string {
 }
 
 export function CompanionChat({
+  threadId,
+  threads,
   turns,
   streaming,
   onSend,
   onOpenApprovals,
+  onSelectThread,
+  onNewThread,
 }: CompanionChatProps) {
   const [input, setInput] = useState("");
+  const [showHistory, setShowHistory] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+    const el = scrollRef.current;
+    if (el && typeof el.scrollTo === "function") {
+      el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    }
   }, [turns]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -52,23 +66,102 @@ export function CompanionChat({
   };
 
   return (
-    <div className="flex h-full flex-col rounded-2xl border border-slate-800 bg-slate-900/90">
-      <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+    <div className="relative flex h-full flex-col rounded-2xl border border-slate-800 bg-slate-900/90">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-800 px-4 py-3">
         <div className="flex items-center gap-2">
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600/20 text-indigo-400">
             <Bot className="h-4 w-4" />
           </div>
           <div>
             <h2 className="text-sm font-semibold text-white">AI Companion</h2>
-            <p className="text-[11px] text-slate-400">Multi-Agent DeepAgents • Live SSE</p>
+            <p className="font-mono text-[10px] text-slate-400">Thread: {threadId}</p>
           </div>
         </div>
-        {streaming && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/20 px-2 py-0.5 text-[11px] text-indigo-300">
-            <Sparkles className="h-3 w-3 animate-pulse" /> Thinking
-          </span>
-        )}
+        <div className="flex items-center gap-1.5">
+          {streaming && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/20 px-2 py-0.5 text-[11px] text-indigo-300">
+              <Sparkles className="h-3 w-3 animate-pulse" /> Thinking
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowHistory((v) => !v)}
+            disabled={streaming}
+            title="Thread History"
+            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] transition disabled:opacity-50 ${
+              showHistory
+                ? "border-indigo-500/50 bg-indigo-600/20 text-indigo-200"
+                : "border-slate-800 bg-slate-950/70 text-slate-300 hover:bg-slate-800"
+            }`}
+          >
+            <History className="h-3.5 w-3.5" />
+            <span>{threads.length}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setShowHistory(false);
+              onNewThread();
+            }}
+            disabled={streaming}
+            title="New Thread"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1 text-[11px] text-slate-300 transition hover:bg-slate-800 hover:text-white disabled:opacity-50"
+          >
+            <Plus className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
+
+      {/* Thread History Dropdown */}
+      {showHistory && (
+        <div className="border-b border-slate-800 bg-slate-950/95 p-3">
+          <div className="mb-2 flex items-center justify-between text-[11px] font-semibold text-slate-300">
+            <span>Recent Threads</span>
+            <button
+              type="button"
+              onClick={() => setShowHistory(false)}
+              className="text-slate-500 hover:text-slate-300"
+            >
+              Close
+            </button>
+          </div>
+          {threads.length === 0 ? (
+            <p className="text-[11px] text-slate-500">No saved threads yet. Send a message to start.</p>
+          ) : (
+            <div className="max-h-44 space-y-1.5 overflow-y-auto">
+              {threads.map((t) => (
+                <button
+                  key={t.thread_id}
+                  type="button"
+                  onClick={() => {
+                    setShowHistory(false);
+                    onSelectThread(t.thread_id);
+                  }}
+                  className={`flex w-full items-start justify-between gap-2 rounded-lg border px-2.5 py-2 text-left text-[11px] transition ${
+                    t.thread_id === threadId
+                      ? "border-indigo-500/50 bg-indigo-600/15 text-white"
+                      : "border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-700"
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium">
+                      {t.last_message_preview || t.thread_id}
+                    </div>
+                    <div className="mt-0.5 font-mono text-[10px] text-slate-500">
+                      {t.thread_id} • {t.message_count} msgs
+                    </div>
+                  </div>
+                  {t.has_pending_interrupt && (
+                    <span className="shrink-0 rounded bg-violet-500/20 px-1.5 py-0.5 text-[10px] font-medium text-violet-300">
+                      HITL
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-4">
         {turns.length === 0 ? (
@@ -155,7 +248,7 @@ export function CompanionChat({
 
                 {/* Structured UI Artifacts */}
                 {(turn.artifacts ?? []).map((artifact, idx) => (
-                  <ArtifactCard key={idx} artifact={artifact} />
+                  <ArtifactCard key={idx} artifact={artifact} onAskCompanion={onSend} />
                 ))}
 
                 {/* Inline HITL Interrupt Banner */}

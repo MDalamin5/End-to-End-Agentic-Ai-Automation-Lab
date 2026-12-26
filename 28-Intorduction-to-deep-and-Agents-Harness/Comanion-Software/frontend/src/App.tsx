@@ -20,6 +20,7 @@ import type {
   NavTab,
   PendingApprovalItem,
   PlanTodo,
+  ThreadSummary,
   UIArtifact,
   UserRole,
 } from "./api/types";
@@ -41,10 +42,32 @@ const NAV_ITEMS: { id: NavTab; label: string; icon: typeof Sparkles }[] = [
   { id: "audit", label: "Audit Logs", icon: History },
 ];
 
+function parseArtifactsFromContent(content: string): UIArtifact[] {
+  const artifacts: UIArtifact[] = [];
+  const regex = /```ui_artifact\s*([\s\S]*?)```/g;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(content)) !== null) {
+    try {
+      const parsed = JSON.parse(match[1].trim()) as UIArtifact;
+      if (parsed && parsed.type && parsed.title) {
+        artifacts.push(parsed);
+      }
+    } catch {
+      // Ignore malformed block
+    }
+  }
+  return artifacts;
+}
+
+function makeThreadId(): string {
+  return `ui-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>("command");
   const [userRole, setUserRole] = useState<UserRole>("manager");
-  const [threadId] = useState(() => `ui-${Math.random().toString(36).slice(2, 10)}`);
+  const [threadId, setThreadId] = useState<string>(makeThreadId);
+  const [threads, setThreads] = useState<ThreadSummary[]>([]);
 
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [snapshot, setSnapshot] = useState<CrmSnapshot | null>(null);
@@ -59,16 +82,18 @@ export default function App() {
 
   const loadCoreState = useCallback(async () => {
     try {
-      const [h, s, b, a] = await Promise.all([
+      const [h, s, b, a, t] = await Promise.all([
         api.getHealth(),
         api.getSnapshot(),
         api.getBriefing(),
         api.getPendingApprovals(),
+        api.getThreads(),
       ]);
       setHealth(h);
       setSnapshot(s);
       setBriefing(b);
       setApprovals(a);
+      setThreads(t);
     } catch {
       setHealth(null);
     }
@@ -109,6 +134,60 @@ export default function App() {
     await api.completeActivity(id);
     await loadCoreState();
     setRefreshKey((k) => k + 1);
+  };
+
+  const handleDataChanged = useCallback(async () => {
+    await loadCoreState();
+    setRefreshKey((k) => k + 1);
+  }, [loadCoreState]);
+
+  const handleNewThread = () => {
+    setThreadId(makeThreadId());
+    setTurns([]);
+  };
+
+  const handleSelectThread = async (selectedId: string) => {
+    setThreadId(selectedId);
+    try {
+      const state = await api.getThreadState(selectedId);
+      const hydrated: ChatTurn[] = [];
+      for (const [idx, msg] of state.messages.entries()) {
+        if (msg.type === "human" && msg.content) {
+          hydrated.push({
+            id: msg.id ?? `h-${idx}`,
+            role: "user",
+            content: msg.content,
+          });
+        } else if (msg.type === "ai" && msg.content) {
+          hydrated.push({
+            id: msg.id ?? `ai-${idx}`,
+            role: "assistant",
+            content: msg.content,
+            artifacts: parseArtifactsFromContent(msg.content),
+          });
+        }
+      }
+      if (state.todos.length > 0 && hydrated.length > 0) {
+        const lastAi = [...hydrated].reverse().find((t) => t.role === "assistant");
+        if (lastAi) lastAi.todos = state.todos;
+      }
+      if (state.pending_interrupts.length > 0) {
+        const lastAi = [...hydrated].reverse().find((t) => t.role === "assistant");
+        if (lastAi) {
+          lastAi.interrupts = state.pending_interrupts;
+        } else {
+          hydrated.push({
+            id: `intr-${selectedId}`,
+            role: "assistant",
+            content: "Waiting for human-in-the-loop approval.",
+            interrupts: state.pending_interrupts,
+          });
+        }
+      }
+      setTurns(hydrated);
+    } catch {
+      setTurns([]);
+    }
   };
 
   const applySseEvent = (
@@ -356,16 +435,22 @@ export default function App() {
                   tab={activeTab}
                   refreshKey={refreshKey}
                   onCompleteActivity={handleCompleteActivity}
+                  onDataChanged={handleDataChanged}
+                  onAskCompanion={handleSendChat}
                 />
               )}
             </section>
 
             <aside className="h-[680px] xl:sticky xl:top-4 xl:col-span-5 xl:h-[calc(100vh-11rem)] 2xl:col-span-4">
               <CompanionChat
+                threadId={threadId}
+                threads={threads}
                 turns={turns}
                 streaming={streaming}
                 onSend={handleSendChat}
                 onOpenApprovals={() => setShowApprovals(true)}
+                onSelectThread={handleSelectThread}
+                onNewThread={handleNewThread}
               />
             </aside>
           </div>
