@@ -256,3 +256,39 @@ def test_build_companion_agent_and_offline_smoke_invoke(tmp_path: Path):
     ai_messages = [m for m in result["messages"] if getattr(m, "type", None) == "ai"]
     assert ai_messages
     assert ai_messages[-1].content == "Here is your agency briefing."
+
+
+def test_sqlite_checkpointer_persists_threads_across_restarts(tmp_path: Path):
+    """SqliteSaver persists thread history across fresh agent & runtime instances."""
+    from app.api.runtime import AgentRuntime
+
+    checkpoint_db = tmp_path / "checkpoints.db"
+    ws_dir = tmp_path / "workspace"
+
+    agent_1 = build_companion_agent(
+        model=_make_fake_model("Persisted reply from run 1."),
+        use_sqlite_checkpointer=True,
+        sqlite_checkpoint_path=checkpoint_db,
+        workspace_dir=ws_dir,
+    )
+    agent_1.invoke(
+        {"messages": [{"role": "user", "content": "Remember this briefing"}]},
+        config={"configurable": {"thread_id": "persist-thread-1"}},
+    )
+
+    # Simulate a server restart with a brand new agent + runtime pointing to the same SQLite DB
+    agent_2 = build_companion_agent(
+        model=_make_fake_model("Reply from run 2."),
+        use_sqlite_checkpointer=True,
+        sqlite_checkpoint_path=checkpoint_db,
+        workspace_dir=ws_dir,
+    )
+    rt = AgentRuntime(agent=agent_2)
+    rt._hydrate_persisted_threads()
+
+    threads = rt.list_threads()
+    assert any(t.thread_id == "persist-thread-1" for t in threads)
+
+    state = rt.get_thread_state("persist-thread-1")
+    assert any(m["content"] == "Remember this briefing" for m in state.messages)
+    assert any(m["content"] == "Persisted reply from run 1." for m in state.messages)
