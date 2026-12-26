@@ -10,6 +10,7 @@ from typing import Any, Iterator
 from langgraph.types import Command
 
 from app.agent.harness import build_companion_agent
+from app.config import settings
 from app.schemas.api import PendingApprovalItem, ThreadStateResponse, ThreadSummary
 from app.schemas.artifacts import extract_ui_artifacts
 
@@ -98,8 +99,41 @@ class AgentRuntime:
 
     def get_agent(self) -> Any:
         if self._agent is None:
-            self._agent = build_companion_agent()
+            self._agent = build_companion_agent(
+                use_sqlite_checkpointer=settings.use_sqlite_checkpointer,
+                sqlite_checkpoint_path=settings.checkpoint_db_path,
+            )
+            self._hydrate_persisted_threads()
         return self._agent
+
+    def _hydrate_persisted_threads(self) -> None:
+        """Discover existing thread_ids stored in SqliteSaver after a restart."""
+        checkpointer = getattr(self._agent, "checkpointer", None)
+        conn = getattr(checkpointer, "conn", None)
+        if conn is None:
+            return
+        try:
+            rows = conn.execute(
+                "SELECT DISTINCT thread_id FROM checkpoints ORDER BY checkpoint_id DESC LIMIT 50"
+            ).fetchall()
+            for (tid,) in rows:
+                if tid and tid not in self._threads:
+                    preview = ""
+                    try:
+                        state = self.get_thread_state(tid)
+                        for m in state.messages:
+                            if m.get("type") == "human" and m.get("content"):
+                                preview = str(m["content"])[:160]
+                                break
+                    except Exception:
+                        pass
+                    self._threads[tid] = {
+                        "thread_id": tid,
+                        "last_message_preview": preview,
+                        "updated_at": _utcnow_iso(),
+                    }
+        except Exception:
+            return
 
     def set_agent(self, agent: Any) -> None:
         """Replace the compiled agent (useful for offline tests or custom models)."""
