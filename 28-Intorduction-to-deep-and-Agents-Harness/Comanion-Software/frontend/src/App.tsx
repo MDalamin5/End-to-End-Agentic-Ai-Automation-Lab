@@ -415,20 +415,25 @@ export default function App() {
 
         {/* Center Stage + Right AI Companion Panel */}
         <main className="flex flex-1 flex-col gap-4 p-4 lg:p-5">
-          <KpiBar snapshot={snapshot} onOpenApprovals={() => setShowApprovals(true)} />
+          {activeTab !== "command" && (
+            <KpiBar snapshot={snapshot} onOpenApprovals={() => setShowApprovals(true)} />
+          )}
 
           <div className="grid flex-1 grid-cols-1 gap-4 xl:grid-cols-12">
             <section className="xl:col-span-7 2xl:col-span-8">
               {activeTab === "command" ? (
                 <CommandCenter
+                  snapshot={snapshot}
                   briefing={briefing}
                   loading={loadingBriefing}
+                  refreshKey={refreshKey}
                   onRefresh={handleRefreshBriefing}
                   onAccept={handleAcceptAction}
                   onSnooze={handleSnoozeAction}
                   onDismiss={handleDismissAction}
                   onAskCompanion={handleSendChat}
                   onCompleteActivity={handleCompleteActivity}
+                  onOpenApprovals={() => setShowApprovals(true)}
                 />
               ) : (
                 <CrmViews
