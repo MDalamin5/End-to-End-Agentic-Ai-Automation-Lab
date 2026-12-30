@@ -127,16 +127,30 @@ class DealUpdate(BaseModel):
 class ActivityCreate(BaseModel):
     entity_type: Literal["contact", "deal", "company"]
     entity_id: int
-    activity_type: Literal["call", "email", "meeting", "note"] = "call"
+    activity_type: Literal["call", "email", "meeting", "note", "task", "site_visit"] = "call"
     summary: str = Field(..., min_length=1)
     outcome: str | None = None
-    status: Literal["planned", "completed", "missed"] = "planned"
+    status: Literal["planned", "pending_review", "completed", "missed"] = "planned"
     due_at: datetime | None = None
     created_by: str = "founder"
 
 
+class ActivityUpdate(BaseModel):
+    activity_type: Literal["call", "email", "meeting", "note", "task", "site_visit"] | None = None
+    summary: str | None = None
+    outcome: str | None = None
+    status: Literal["planned", "pending_review", "completed", "missed"] | None = None
+    due_at: datetime | None = None
+
+
 class ActivityCompleteRequest(BaseModel):
     outcome: str | None = None
+
+
+class WorkspaceUploadRequest(BaseModel):
+    folder: str = Field(default="documents", min_length=1)
+    filename: str = Field(..., min_length=1)
+    content_base64: str = Field(..., min_length=1)
 
 
 class TicketCreate(BaseModel):
