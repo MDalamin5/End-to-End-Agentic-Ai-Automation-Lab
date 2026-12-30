@@ -26,6 +26,7 @@ from app.db.models import (
 from app.schemas.api import (
     ActivityCompleteRequest,
     ActivityCreate,
+    ActivityUpdate,
     CompanyCreate,
     CompanyUpdate,
     CompanionSnoozeRequest,
@@ -441,6 +442,32 @@ def list_activities(
 def create_activity(payload: ActivityCreate) -> dict[str, Any]:
     with get_session() as db:
         return repo.log_activity(db, **payload.model_dump())
+
+
+@router.patch("/activities/{activity_id}")
+def update_activity(activity_id: int, payload: ActivityUpdate) -> dict[str, Any]:
+    with get_session() as db:
+        act = db.get(Activity, activity_id)
+        if not act:
+            raise HTTPException(status_code=404, detail=f"Activity {activity_id} not found")
+        updates = payload.model_dump(exclude_unset=True)
+        for key, value in updates.items():
+            setattr(act, key, value)
+        if updates.get("status") == "completed" and act.completed_at is None:
+            act.completed_at = _utcnow()
+        db.flush()
+        return repo.serialize_activity(act)
+
+
+@router.delete("/activities/{activity_id}")
+def delete_activity(activity_id: int) -> dict[str, Any]:
+    with get_session() as db:
+        act = db.get(Activity, activity_id)
+        if not act:
+            raise HTTPException(status_code=404, detail=f"Activity {activity_id} not found")
+        db.delete(act)
+        db.flush()
+        return {"deleted": True, "id": activity_id}
 
 
 @router.patch("/activities/{activity_id}/complete")

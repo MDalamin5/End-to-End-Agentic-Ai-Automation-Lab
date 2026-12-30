@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import re
 from pathlib import Path
 from typing import Any
 
@@ -10,6 +12,7 @@ from sqlalchemy import text
 
 from app.config import settings
 from app.db.database import get_session
+from app.schemas.api import WorkspaceUploadRequest
 
 router = APIRouter(tags=["workspace"])
 
@@ -76,4 +79,37 @@ def read_workspace_file(file_path: str) -> dict[str, Any]:
         "path": candidate.relative_to(root).as_posix(),
         "virtual_path": f"/workspace/{candidate.relative_to(root).as_posix()}",
         "content": candidate.read_text(encoding="utf-8", errors="replace"),
+    }
+
+
+@router.post("/api/v1/workspace/upload", status_code=201)
+def upload_workspace_file(payload: WorkspaceUploadRequest) -> dict[str, Any]:
+    """Save an uploaded document (Proposal, BOQ, SOW) under /workspace safely."""
+    root = _resolve_workspace_root()
+    safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(payload.filename).name).strip("._")
+    if not safe_name:
+        raise HTTPException(status_code=422, detail="Invalid filename.")
+
+    clean_folder = payload.folder.strip().strip("/")
+    target = (root / clean_folder / safe_name).resolve()
+    try:
+        target.relative_to(root)
+    except ValueError as exc:
+        raise HTTPException(status_code=403, detail="Upload outside /workspace is forbidden.") from exc
+
+    try:
+        raw_bytes = base64.b64decode(payload.content_base64, validate=True)
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail="Invalid base64 payload.") from exc
+
+    if len(raw_bytes) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="File exceeds 5MB limit.")
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(raw_bytes)
+    rel = target.relative_to(root).as_posix()
+    return {
+        "path": rel,
+        "virtual_path": f"/workspace/{rel}",
+        "size_bytes": len(raw_bytes),
     }
