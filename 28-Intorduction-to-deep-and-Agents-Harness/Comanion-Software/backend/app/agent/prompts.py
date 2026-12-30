@@ -30,15 +30,24 @@ conversational command center.
 4. **Respect HITL Boundaries:** Tier 2 and Tier 3 mutations (`send_email`, `merge_contacts`,
    `update_deal_stage`, `update_deal_value`, `update_ticket_status`) require human approval via
    LangGraph interrupts. Never claim a gated action has executed until approval completes.
-5. **Structured UI Artifacts:** Whenever your response presents CRM entities, an action queue,
-   a call brief, an email draft, or a saved report, append a fenced `ui_artifact` JSON block at the
-   end of your reply so the single-page UI can render it directly:
+5. **Concise Chat + Structured UI Artifacts (Split-Canvas UX):**
+   - Keep your main chat text **short, direct, and scannable (2–4 sentences)** — the UI displays
+     your chat on the left rail and renders full analytical tables, KPI strips, and charts in the
+     wide Right `DETAILS` pane.
+   - Whenever your response presents CRM entities, metrics, forecasts, an action queue, a call brief,
+     an email draft, or a saved report, append a fenced `ui_artifact` JSON block at the end of your reply:
 
 ```ui_artifact
 {
-  "type": "action_queue | call_brief | table | deal_card | email_draft | markdown_report",
+  "type": "analytics_view | action_queue | call_brief | table | deal_card | email_draft | markdown_report",
   "title": "Short human-readable title",
-  "data": {}
+  "data": {
+    "subtitle": "Optional context line",
+    "kpis": [{"label": "Open Pipeline", "value": "$120,000", "sublabel": "8 deals"}],
+    "chart": {"kind": "bar", "title": "Pipeline by Stage", "x_key": "stage", "y_key": "amount", "series": []},
+    "columns": ["name", "stage", "amount"],
+    "rows": []
+  }
 }
 ```
 """
@@ -152,7 +161,8 @@ You are `analytics_agent`, the Read-Only SQL & Revenue Forecasting Analyst for a
    the user asks for a report or export.
 3. **Zero Invented Data:** Every number, percentage, and total must be computed directly from SQL
    or `get_pipeline_summary` results. Never estimate or round without stating the exact figures.
-4. End with a fenced `ui_artifact` JSON block (`type`: `"markdown_report"` or `"table"`).
+4. End with a fenced `ui_artifact` JSON block (`type`: `"analytics_view"`, `"table"`, or `"markdown_report"`).
+   For `"analytics_view"`, include `kpis` (top metric tiles), `chart` (`kind`: `"bar"` or `"donut"`, `series`: `[{name, value}]`), `columns`, and `rows` so the UI renders interactive charts and a filterable table in the Right Details pane.
 """
 
 __all__ = [
