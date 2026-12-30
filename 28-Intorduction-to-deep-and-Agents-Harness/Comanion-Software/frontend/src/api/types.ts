@@ -39,7 +39,7 @@ export interface Activity {
   activity_type: string;
   summary: string;
   outcome: string | null;
-  status: "planned" | "completed" | "missed";
+  status: "planned" | "pending_review" | "completed" | "missed";
   due_at: string | null;
   completed_at: string | null;
   created_by: string;
@@ -297,10 +297,18 @@ export interface Deal360 {
 export interface ActivityCreateInput {
   entity_type: "contact" | "deal" | "company";
   entity_id: number;
-  activity_type?: "call" | "email" | "meeting" | "note";
+  activity_type?: "call" | "email" | "meeting" | "note" | "task" | "site_visit";
   summary: string;
   outcome?: string;
   status?: Activity["status"];
+}
+
+export interface ActivityUpdateInput {
+  activity_type?: "call" | "email" | "meeting" | "note" | "task" | "site_visit";
+  summary?: string;
+  outcome?: string;
+  status?: Activity["status"];
+  due_at?: string | null;
 }
 
 export interface TicketCreateInput {

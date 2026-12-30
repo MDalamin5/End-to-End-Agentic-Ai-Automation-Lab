@@ -1,6 +1,7 @@
 import type {
   Activity,
   ActivityCreateInput,
+  ActivityUpdateInput,
   AuditLogItem,
   CompanionBriefing,
   Company,
@@ -136,6 +137,15 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  updateActivity: (activityId: number, payload: ActivityUpdateInput) =>
+    requestJson<Activity>(`/api/v1/activities/${activityId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+  deleteActivity: (activityId: number) =>
+    requestJson<{ deleted: boolean; id: number }>(`/api/v1/activities/${activityId}`, {
+      method: "DELETE",
+    }),
   completeActivity: (activityId: number, outcome?: string) =>
     requestJson<Activity>(`/api/v1/activities/${activityId}/complete`, {
       method: "PATCH",
@@ -169,6 +179,11 @@ export const api = {
     requestJson<{ path: string; virtual_path: string; content: string }>(
       `/api/v1/workspace/files/${encodeURI(path)}`
     ),
+  uploadWorkspaceFile: (payload: { folder: string; filename: string; content_base64: string }) =>
+    requestJson<WorkspaceFileEntry>("/api/v1/workspace/upload", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 
   streamChat: async (
     payload: { thread_id: string; message: string; user_role: UserRole },
