@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ArtifactCard } from "../ArtifactCard";
 import { CompanionChat } from "../CompanionChat";
 import { HitlApprovalModal } from "../HitlApprovalModal";
-import type { PendingApprovalItem, ThreadSummary, UIArtifact } from "../../api/types";
+import type { ChatTurn, PendingApprovalItem, ThreadSummary, UIArtifact } from "../../api/types";
 
 afterEach(() => {
   cleanup();
@@ -109,6 +109,56 @@ describe("CompanionChat thread history switcher", () => {
 
     fireEvent.click(screen.getByTitle("New Thread"));
     expect(onNew).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders wide split view with pointer card on left and analytical DETAILS table on right", () => {
+    const onSend = vi.fn();
+    const turns: ChatTurn[] = [
+      {
+        id: "t-1",
+        role: "assistant",
+        content: "Here is your pipeline breakdown.",
+        artifacts: [
+          {
+            type: "analytics_view",
+            title: "Pipeline Forecast",
+            data: {
+              kpis: [{ label: "Open Pipeline", value: "$120K" }],
+              columns: ["title", "stage", "amount"],
+              rows: [
+                { title: "Velvet Retainer", stage: "proposal_sent", amount: 24000 },
+                { title: "Northstar SEO", stage: "negotiation", amount: 18000 },
+              ],
+            },
+          },
+        ],
+      },
+    ];
+
+    render(
+      <CompanionChat
+        threadId="ui-wide"
+        threads={[]}
+        turns={turns}
+        streaming={false}
+        wide={true}
+        onToggleWide={vi.fn()}
+        onSend={onSend}
+        onOpenApprovals={vi.fn()}
+        onSelectThread={vi.fn()}
+        onNewThread={vi.fn()}
+      />
+    );
+
+    // Left rail pointer card
+    expect(screen.getByText(/2 rows · shown on the right/i)).toBeInTheDocument();
+    // Right DETAILS pane header, KPI, and clickable entity name
+    expect(screen.getByText("Details")).toBeInTheDocument();
+    expect(screen.getByText("1 of 1")).toBeInTheDocument();
+    expect(screen.getByText("$120K")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Velvet Retainer" }));
+    expect(onSend).toHaveBeenCalledWith(expect.stringContaining("Velvet Retainer"));
   });
 });
 
