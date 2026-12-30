@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ActivityTimeline } from "../ActivityTimeline";
 import { ArtifactCard } from "../ArtifactCard";
 import { CompanionChat } from "../CompanionChat";
 import { HitlApprovalModal } from "../HitlApprovalModal";
-import type { ChatTurn, PendingApprovalItem, ThreadSummary, UIArtifact } from "../../api/types";
+import type { Activity, ChatTurn, PendingApprovalItem, ThreadSummary, UIArtifact } from "../../api/types";
 
 afterEach(() => {
   cleanup();
@@ -187,5 +188,59 @@ describe("HitlApprovalModal decision flow", () => {
     expect(screen.getByText("send_email")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Approve/i }));
     expect(onDecide).toHaveBeenCalledWith(approval, "approve");
+  });
+});
+
+describe("ActivityTimeline JOGAJOG parity", () => {
+  it("locks + Next Activity until Outcome is filled and renders Pending Review callout", () => {
+    const activities: Activity[] = [
+      {
+        id: 1,
+        entity_type: "deal",
+        entity_id: 10,
+        activity_type: "call",
+        summary: "Discuss Q4 scope",
+        outcome: null,
+        status: "planned",
+        due_at: "2026-12-30T10:00:00",
+        completed_at: null,
+        created_by: "founder",
+        created_at: "2026-12-29T09:00:00",
+      },
+      {
+        id: 2,
+        entity_type: "deal",
+        entity_id: 10,
+        activity_type: "meeting",
+        summary: "Architecture review",
+        outcome: "Agreed on 2-week paid discovery sprint",
+        status: "pending_review",
+        due_at: "2026-12-28T10:00:00",
+        completed_at: null,
+        created_by: "founder",
+        created_at: "2026-12-27T09:00:00",
+      },
+    ];
+
+    render(
+      <ActivityTimeline
+        activities={activities}
+        stageBadge="Proposal"
+        onNewActivity={vi.fn()}
+        onChanged={vi.fn()}
+      />
+    );
+
+    // Pending Review callout renders
+    expect(screen.getByText("Awaiting approval")).toBeInTheDocument();
+    expect(screen.getByText(/Agreed on 2-week paid discovery sprint/)).toBeInTheDocument();
+
+    // + Next Activity is disabled until Outcome is typed
+    const nextBtn = screen.getByRole("button", { name: /\+ Next Activity/i });
+    expect(nextBtn).toBeDisabled();
+
+    const outcomeInput = screen.getByPlaceholderText(/Outcome \*/i);
+    fireEvent.change(outcomeInput, { target: { value: "Client requested revised BOQ" } });
+    expect(nextBtn).not.toBeDisabled();
   });
 });
