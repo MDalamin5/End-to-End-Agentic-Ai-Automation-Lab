@@ -68,6 +68,7 @@ export default function App() {
   const [userRole, setUserRole] = useState<UserRole>("manager");
   const [threadId, setThreadId] = useState<string>(makeThreadId);
   const [threads, setThreads] = useState<ThreadSummary[]>([]);
+  const [drawerMode, setDrawerMode] = useState<"closed" | "compact" | "wide">("closed");
 
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [snapshot, setSnapshot] = useState<CrmSnapshot | null>(null);
@@ -259,6 +260,7 @@ export default function App() {
   };
 
   const handleSendChat = async (message: string) => {
+    setDrawerMode((prev) => (prev === "closed" ? "compact" : prev));
     const userTurnId = `u-${Date.now()}`;
     const assistantTurnId = `a-${Date.now() + 1}`;
     setTurns((prev) => [
@@ -364,6 +366,21 @@ export default function App() {
 
           <button
             type="button"
+            onClick={() =>
+              setDrawerMode((prev) => (prev === "closed" ? "compact" : "closed"))
+            }
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+              drawerMode !== "closed"
+                ? "border-indigo-500 bg-indigo-600 text-white shadow-sm shadow-indigo-600/30"
+                : "border-indigo-500/40 bg-indigo-600/15 text-indigo-200 hover:bg-indigo-600/25"
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            Companion AI
+          </button>
+
+          <button
+            type="button"
             onClick={() => setShowApprovals(true)}
             className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
               approvals.length > 0
@@ -413,54 +430,72 @@ export default function App() {
           ))}
         </aside>
 
-        {/* Center Stage + Right AI Companion Panel */}
+        {/* Full-Width Main CRM Workspace */}
         <main className="flex flex-1 flex-col gap-4 p-4 lg:p-5">
           {activeTab !== "command" && (
             <KpiBar snapshot={snapshot} onOpenApprovals={() => setShowApprovals(true)} />
           )}
 
-          <div className="grid flex-1 grid-cols-1 gap-4 xl:grid-cols-12">
-            <section className="xl:col-span-7 2xl:col-span-8">
-              {activeTab === "command" ? (
-                <CommandCenter
-                  snapshot={snapshot}
-                  briefing={briefing}
-                  loading={loadingBriefing}
-                  refreshKey={refreshKey}
-                  onRefresh={handleRefreshBriefing}
-                  onAccept={handleAcceptAction}
-                  onSnooze={handleSnoozeAction}
-                  onDismiss={handleDismissAction}
-                  onAskCompanion={handleSendChat}
-                  onCompleteActivity={handleCompleteActivity}
-                  onOpenApprovals={() => setShowApprovals(true)}
-                />
-              ) : (
-                <CrmViews
-                  tab={activeTab}
-                  refreshKey={refreshKey}
-                  onCompleteActivity={handleCompleteActivity}
-                  onDataChanged={handleDataChanged}
-                  onAskCompanion={handleSendChat}
-                />
-              )}
-            </section>
-
-            <aside className="h-[680px] xl:sticky xl:top-4 xl:col-span-5 xl:h-[calc(100vh-11rem)] 2xl:col-span-4">
-              <CompanionChat
-                threadId={threadId}
-                threads={threads}
-                turns={turns}
-                streaming={streaming}
-                onSend={handleSendChat}
+          <section className="flex-1">
+            {activeTab === "command" ? (
+              <CommandCenter
+                snapshot={snapshot}
+                briefing={briefing}
+                loading={loadingBriefing}
+                refreshKey={refreshKey}
+                onRefresh={handleRefreshBriefing}
+                onAccept={handleAcceptAction}
+                onSnooze={handleSnoozeAction}
+                onDismiss={handleDismissAction}
+                onAskCompanion={handleSendChat}
+                onCompleteActivity={handleCompleteActivity}
                 onOpenApprovals={() => setShowApprovals(true)}
-                onSelectThread={handleSelectThread}
-                onNewThread={handleNewThread}
               />
-            </aside>
-          </div>
+            ) : (
+              <CrmViews
+                tab={activeTab}
+                refreshKey={refreshKey}
+                onCompleteActivity={handleCompleteActivity}
+                onDataChanged={handleDataChanged}
+                onAskCompanion={handleSendChat}
+              />
+            )}
+          </section>
         </main>
       </div>
+
+      {/* Dual-Mode Slide-Over AI Companion Drawer (Compact ↔ Wide Split Canvas) */}
+      {drawerMode !== "closed" && (
+        <div className="fixed inset-0 z-40 flex justify-end">
+          <div
+            className="flex-1 bg-slate-950/40 backdrop-blur-[1px]"
+            onClick={() => setDrawerMode("closed")}
+          />
+          <div
+            className={`h-full transition-all duration-200 ${
+              drawerMode === "wide" ? "w-[88vw] max-w-[1440px]" : "w-[420px] max-w-[95vw]"
+            }`}
+          >
+            <CompanionChat
+              threadId={threadId}
+              threads={threads}
+              turns={turns}
+              streaming={streaming}
+              snapshot={snapshot}
+              wide={drawerMode === "wide"}
+              onToggleWide={() =>
+                setDrawerMode((prev) => (prev === "wide" ? "compact" : "wide"))
+              }
+              onClose={() => setDrawerMode("closed")}
+              onSend={handleSendChat}
+              onOpenApprovals={() => setShowApprovals(true)}
+              onSelectThread={handleSelectThread}
+              onNewThread={handleNewThread}
+              onRefreshData={handleDataChanged}
+            />
+          </div>
+        </div>
+      )}
 
       {showApprovals && (
         <HitlApprovalModal
