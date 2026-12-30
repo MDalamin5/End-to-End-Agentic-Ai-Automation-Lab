@@ -9,6 +9,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 ArtifactType = Literal[
+    "analytics_view",
     "action_queue",
     "call_brief",
     "table",
