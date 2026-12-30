@@ -6,6 +6,76 @@
   }
 }
 
+/* Crisp JOGAJOG-inspired Light Mode Theme */
+html[data-theme="light"] {
+  color-scheme: light;
+}
+
+html[data-theme="light"] .bg-slate-950,
+html[data-theme="light"] .bg-slate-950\/95,
+html[data-theme="light"] .bg-slate-950\/90,
+html[data-theme="light"] .bg-slate-950\/80,
+html[data-theme="light"] .bg-slate-950\/70,
+html[data-theme="light"] .bg-slate-950\/60 {
+  background-color: #f8fafc !important;
+}
+
+html[data-theme="light"] .bg-slate-900,
+html[data-theme="light"] .bg-slate-900\/95,
+html[data-theme="light"] .bg-slate-900\/90,
+html[data-theme="light"] .bg-slate-900\/80,
+html[data-theme="light"] .bg-slate-900\/75,
+html[data-theme="light"] .bg-slate-900\/70,
+html[data-theme="light"] .bg-slate-900\/60,
+html[data-theme="light"] .bg-slate-900\/40 {
+  background-color: #ffffff !important;
+}
+
+html[data-theme="light"] .bg-slate-800,
+html[data-theme="light"] .bg-slate-800\/90 {
+  background-color: #f1f5f9 !important;
+}
+
+html[data-theme="light"] .border-slate-800,
+html[data-theme="light"] .border-slate-800\/80,
+html[data-theme="light"] .border-slate-700,
+html[data-theme="light"] .divide-slate-800 > :not(:last-child),
+html[data-theme="light"] .divide-slate-800\/80 > :not(:last-child),
+html[data-theme="light"] .divide-slate-800\/70 > :not(:last-child) {
+  border-color: #e2e8f0 !important;
+}
+
+html[data-theme="light"] .text-white,
+html[data-theme="light"] .text-slate-100 {
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] .text-slate-200,
+html[data-theme="light"] .text-slate-300 {
+  color: #334155 !important;
+}
+
+html[data-theme="light"] .text-slate-400,
+html[data-theme="light"] .text-slate-500 {
+  color: #64748b !important;
+}
+
+/* Preserve white text on solid accent buttons */
+html[data-theme="light"] .bg-indigo-600,
+html[data-theme="light"] .bg-indigo-600\/90,
+html[data-theme="light"] .bg-emerald-600,
+html[data-theme="light"] .bg-rose-600,
+html[data-theme="light"] .bg-violet-600 {
+  color: #ffffff !important;
+}
+
+html[data-theme="light"] .bg-indigo-600 *,
+html[data-theme="light"] .bg-emerald-600 *,
+html[data-theme="light"] .bg-rose-600 *,
+html[data-theme="light"] .bg-violet-600 * {
+  color: #ffffff !important;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;

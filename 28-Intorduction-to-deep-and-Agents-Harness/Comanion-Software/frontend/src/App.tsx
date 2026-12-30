@@ -7,8 +7,10 @@ import {
   History,
   LifeBuoy,
   Mail,
+  Moon,
   ShieldAlert,
   Sparkles,
+  Sun,
   Users,
 } from "lucide-react";
 import { api } from "./api/client";
@@ -66,6 +68,13 @@ function makeThreadId(): string {
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>("command");
   const [userRole, setUserRole] = useState<UserRole>("manager");
+  const [theme, setTheme] = useState<"dark" | "light">(() => {
+    try {
+      return localStorage.getItem("companion_theme") === "light" ? "light" : "dark";
+    } catch {
+      return "dark";
+    }
+  });
   const [threadId, setThreadId] = useState<string>(makeThreadId);
   const [threads, setThreads] = useState<ThreadSummary[]>([]);
   const [drawerMode, setDrawerMode] = useState<"closed" | "compact" | "wide">("closed");
@@ -99,6 +108,15 @@ export default function App() {
       setHealth(null);
     }
   }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem("companion_theme", theme);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [theme]);
 
   useEffect(() => {
     void loadCoreState();
@@ -363,6 +381,16 @@ export default function App() {
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+            title={theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-300 transition hover:bg-slate-800 hover:text-white"
+          >
+            {theme === "dark" ? <Sun className="h-3.5 w-3.5 text-amber-300" /> : <Moon className="h-3.5 w-3.5 text-indigo-400" />}
+            <span>{theme === "dark" ? "Light" : "Dark"}</span>
+          </button>
 
           <button
             type="button"
