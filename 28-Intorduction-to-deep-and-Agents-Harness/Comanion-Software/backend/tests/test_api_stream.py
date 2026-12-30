@@ -155,6 +155,54 @@ def test_full_crm_crud_and_workspace_endpoints(api_client):
     deal_id = new_deal.json()["id"]
     assert client.patch(f"/api/v1/deals/{deal_id}", json={"stage": "proposal_sent"}).json()["stage"] == "proposal_sent"
 
+    # Activities create + update (pending_review) + complete + delete
+    new_act = client.post(
+        "/api/v1/activities",
+        json={
+            "entity_type": "deal",
+            "entity_id": deal_id,
+            "activity_type": "site_visit",
+            "summary": "Initial architecture site visit",
+        },
+    )
+    assert new_act.status_code == 201
+    act_id = new_act.json()["id"]
+    patched = client.patch(
+        f"/api/v1/activities/{act_id}",
+        json={"outcome": "Drafted SOW", "status": "pending_review"},
+    )
+    assert patched.status_code == 200
+    assert patched.json()["status"] == "pending_review"
+    assert patched.json()["outcome"] == "Drafted SOW"
+
+    # Workspace upload (valid + path-traversal blocked)
+    import base64
+
+    uploaded = client.post(
+        "/api/v1/workspace/upload",
+        json={
+            "folder": f"documents/deal_{deal_id}",
+            "filename": "proposal_v1.txt",
+            "content_base64": base64.b64encode(b"Proposal Scope v1").decode("ascii"),
+        },
+    )
+    assert uploaded.status_code == 201
+    assert uploaded.json()["virtual_path"].endswith("proposal_v1.txt")
+
+    bad_upload = client.post(
+        "/api/v1/workspace/upload",
+        json={
+            "folder": "../../etc",
+            "filename": "passwd",
+            "content_base64": base64.b64encode(b"nope").decode("ascii"),
+        },
+    )
+    assert bad_upload.status_code == 403
+
+    deleted = client.delete(f"/api/v1/activities/{act_id}")
+    assert deleted.status_code == 200
+    assert deleted.json()["deleted"] is True
+
     # Activities create + complete
     new_act = client.post(
         "/api/v1/activities",
