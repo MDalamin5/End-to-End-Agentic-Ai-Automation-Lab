@@ -56,7 +56,9 @@ export function CrmFormModal({
   // Activity state
   const [actEntityType, setActEntityType] = useState<"deal" | "contact" | "company">("deal");
   const [actEntityId, setActEntityId] = useState(String(deals[0]?.id ?? contacts[0]?.id ?? 1));
-  const [actType, setActType] = useState<"call" | "email" | "meeting" | "note">("call");
+  const [actType, setActType] = useState<
+    "call" | "email" | "meeting" | "note" | "task" | "site_visit"
+  >("call");
   const [actSummary, setActSummary] = useState("");
   const [actStatus, setActStatus] = useState<"planned" | "completed">("planned");
 
@@ -425,13 +427,23 @@ export function CrmFormModal({
                   <select
                     value={actType}
                     onChange={(e) =>
-                      setActType(e.target.value as "call" | "email" | "meeting" | "note")
+                      setActType(
+                        e.target.value as
+                          | "call"
+                          | "email"
+                          | "meeting"
+                          | "note"
+                          | "task"
+                          | "site_visit"
+                      )
                     }
                     className={INPUT_CLS}
                   >
                     <option value="call">Call</option>
-                    <option value="email">Email</option>
                     <option value="meeting">Meeting</option>
+                    <option value="task">Task</option>
+                    <option value="site_visit">Site Visit</option>
+                    <option value="email">Email</option>
                     <option value="note">Note</option>
                   </select>
                 </div>

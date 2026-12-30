@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, FileText, Plus, RefreshCw } from "lucide-react";
+import { FileText, Plus, RefreshCw } from "lucide-react";
 import { api } from "../api/client";
 import type {
   Activity,
@@ -12,6 +12,7 @@ import type {
   Ticket,
   WorkspaceFileEntry,
 } from "../api/types";
+import { ActivityTimeline } from "./ActivityTimeline";
 import { CrmFormModal, type CrmModalKind } from "./CrmFormModal";
 import { DealsPipelineView } from "./DealsPipelineView";
 
@@ -36,7 +37,6 @@ function money(n: number): string {
 export function CrmViews({
   tab,
   refreshKey,
-  onCompleteActivity,
   onDataChanged,
   onAskCompanion,
 }: CrmViewsProps) {
@@ -54,7 +54,6 @@ export function CrmViews({
     <CrmStandardViews
       tab={tab}
       refreshKey={refreshKey}
-      onCompleteActivity={onCompleteActivity}
       onDataChanged={onDataChanged}
     />
   );
@@ -63,12 +62,10 @@ export function CrmViews({
 function CrmStandardViews({
   tab,
   refreshKey,
-  onCompleteActivity,
   onDataChanged,
 }: {
   tab: Exclude<NavTab, "command" | "deals">;
   refreshKey: number;
-  onCompleteActivity: (id: number) => void;
   onDataChanged: () => Promise<void> | void;
 }) {
   const [loading, setLoading] = useState(true);
@@ -252,36 +249,11 @@ function CrmStandardViews({
       )}
 
       {tab === "activities" && (
-        <>
-          {renderToolbar(`Activities (${activities.length})`, "Log Activity", "activity")}
-          <div className="space-y-2">
-            {activities.map((a) => (
-              <div
-                key={a.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3 text-xs"
-              >
-                <div>
-                  <div className="font-medium text-white">{a.summary}</div>
-                  <div className="mt-0.5 text-slate-400">
-                    {a.activity_type} • {a.entity_type} #{a.entity_id} • status:{" "}
-                    <span className="text-slate-200">{a.status}</span>
-                  </div>
-                </div>
-                {a.status !== "completed" ? (
-                  <button
-                    type="button"
-                    onClick={() => onCompleteActivity(a.id)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/25"
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Complete
-                  </button>
-                ) : (
-                  <span className="text-emerald-400">Done</span>
-                )}
-              </div>
-            ))}
-          </div>
-        </>
+        <ActivityTimeline
+          activities={activities}
+          onNewActivity={() => setModalKind("activity")}
+          onChanged={onDataChanged}
+        />
       )}
 
       {tab === "tickets" && (

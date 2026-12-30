@@ -1,22 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   Calendar,
   Check,
-  ChevronDown,
   ChevronRight,
-  Clock,
+  ClipboardCheck,
   FileText,
-  Mail,
-  Phone,
   Plus,
   RefreshCw,
   Sparkles,
+  Upload,
   User,
-  Users,
-  Video,
+  X,
 } from "lucide-react";
 import { api } from "../api/client";
-import type { Activity, Company, Contact, Deal, Deal360 } from "../api/types";
+import type { Company, Contact, Deal, Deal360, WorkspaceFileEntry } from "../api/types";
+import { ActivityTimeline } from "./ActivityTimeline";
 import { CrmFormModal, type CrmModalKind } from "./CrmFormModal";
 
 interface DealsPipelineViewProps {
@@ -24,6 +22,24 @@ interface DealsPipelineViewProps {
   onDataChanged: () => Promise<void> | void;
   onAskCompanion?: (prompt: string) => void;
 }
+
+interface MeddicNotes {
+  metrics: string;
+  economicBuyer: string;
+  decisionCriteria: string;
+  decisionProcess: string;
+  identifyPain: string;
+  champion: string;
+}
+
+const EMPTY_MEDDIC: MeddicNotes = {
+  metrics: "",
+  economicBuyer: "",
+  decisionCriteria: "",
+  decisionProcess: "",
+  identifyPain: "",
+  champion: "",
+};
 
 const PIPELINE_STAGES: { id: Deal["stage"]; label: string; slaDays: number }[] = [
   { id: "inbound", label: "Inbound", slaDays: 2 },
@@ -63,11 +79,17 @@ function scoreTier(score: number): { label: "HOT" | "WARM" | "COLD"; cls: string
   return { label: "COLD", cls: "bg-slate-800 text-slate-300" };
 }
 
-function ActivityIcon({ type }: { type: string }) {
-  if (type === "call") return <Phone className="h-3.5 w-3.5" />;
-  if (type === "meeting") return <Video className="h-3.5 w-3.5" />;
-  if (type === "email") return <Mail className="h-3.5 w-3.5" />;
-  return <FileText className="h-3.5 w-3.5" />;
+function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result ?? "");
+      const idx = result.indexOf(",");
+      resolve(idx >= 0 ? result.slice(idx + 1) : result);
+    };
+    reader.onerror = () => reject(new Error("Failed to read file"));
+    reader.readAsDataURL(file);
+  });
 }
 
 export function DealsPipelineView({
@@ -97,12 +119,12 @@ export function DealsPipelineView({
   const [savingDeal, setSavingDeal] = useState(false);
   const [savedBanner, setSavedBanner] = useState(false);
 
-  // Activity filters & inline outcome state
-  const [typeFilter, setTypeFilter] = useState<"all" | "meeting" | "call" | "email" | "note">("all");
-  const [statusFilter, setStatusFilter] = useState<"all" | "planned" | "completed" | "missed">("all");
-  const [emailOpen, setEmailOpen] = useState(true);
-  const [outcomeDrafts, setOutcomeDrafts] = useState<Record<number, { outcome: string; summary: string }>>({});
-  const [busyActivityId, setBusyActivityId] = useState<number | null>(null);
+  // Documents & MEDDIC state
+  const [dealDocs, setDealDocs] = useState<WorkspaceFileEntry[]>([]);
+  const [uploadingDoc, setUploadingDoc] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+  const [meddicOpen, setMeddicOpen] = useState(false);
+  const [meddic, setMeddic] = useState<MeddicNotes>(EMPTY_MEDDIC);
 
   // Quick modal state
   const [modalKind, setModalKind] = useState<CrmModalKind | null>(null);
@@ -130,24 +152,44 @@ export function DealsPipelineView({
     }
   }, []);
 
-  const loadDetail = useCallback(async (dealId: number) => {
-    setLoadingDetail(true);
+  const loadDealDocs = useCallback(async (dealId: number) => {
     try {
-      const d360 = await api.getDeal360(dealId);
-      setDetail(d360);
-      setTitle(d360.deal.title);
-      setDealType(d360.deal.deal_type);
-      setAmount(String(d360.deal.amount));
-      setProbability(String(d360.deal.probability));
-      setOwner(d360.deal.owner);
-      setExpectedCloseDate(d360.deal.expected_close_date ?? "");
-      setRenewalDate(d360.deal.renewal_date ?? "");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setLoadingDetail(false);
+      const res = await api.getWorkspaceFiles();
+      const prefix = `documents/deal_${dealId}/`;
+      setDealDocs(res.files.filter((f) => f.path.startsWith(prefix)));
+    } catch {
+      setDealDocs([]);
     }
   }, []);
+
+  const loadDetail = useCallback(
+    async (dealId: number) => {
+      setLoadingDetail(true);
+      try {
+        const d360 = await api.getDeal360(dealId);
+        setDetail(d360);
+        setTitle(d360.deal.title);
+        setDealType(d360.deal.deal_type);
+        setAmount(String(d360.deal.amount));
+        setProbability(String(d360.deal.probability));
+        setOwner(d360.deal.owner);
+        setExpectedCloseDate(d360.deal.expected_close_date ?? "");
+        setRenewalDate(d360.deal.renewal_date ?? "");
+        await loadDealDocs(dealId);
+        try {
+          const saved = localStorage.getItem(`companion_meddic_deal_${dealId}`);
+          setMeddic(saved ? (JSON.parse(saved) as MeddicNotes) : EMPTY_MEDDIC);
+        } catch {
+          setMeddic(EMPTY_MEDDIC);
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setLoadingDetail(false);
+      }
+    },
+    [loadDealDocs]
+  );
 
   useEffect(() => {
     void loadList();
@@ -190,38 +232,40 @@ export function DealsPipelineView({
     }
   };
 
-  const handleMarkDone = async (act: Activity) => {
-    setBusyActivityId(act.id);
+  const handleFileUpload = async (
+    category: "proposal" | "boq",
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file || !detail) return;
+    setUploadingDoc(true);
+    setUploadStatus(null);
     try {
-      const draft = outcomeDrafts[act.id];
-      const outcomeText =
-        draft?.outcome?.trim() || draft?.summary?.trim() || "Completed in Deal Pipeline Workspace";
-      await api.completeActivity(act.id, outcomeText);
-      if (detail) await loadDetail(detail.deal.id);
-      await onDataChanged();
+      const contentBase64 = await fileToBase64(file);
+      const uploaded = await api.uploadWorkspaceFile({
+        folder: `documents/deal_${detail.deal.id}`,
+        filename: `${category}_${file.name}`,
+        content_base64: contentBase64,
+      });
+      setUploadStatus(`Uploaded ${uploaded.virtual_path}`);
+      await loadDealDocs(detail.deal.id);
+    } catch (err) {
+      setUploadStatus(err instanceof Error ? err.message : "Upload failed");
     } finally {
-      setBusyActivityId(null);
+      setUploadingDoc(false);
+      e.target.value = "";
     }
   };
 
-  const activities = detail?.activities ?? [];
-  const counts = useMemo(() => {
-    return {
-      all: activities.length,
-      meeting: activities.filter((a) => a.activity_type === "meeting").length,
-      call: activities.filter((a) => a.activity_type === "call").length,
-      email: activities.filter((a) => a.activity_type === "email").length,
-      note: activities.filter((a) => a.activity_type === "note").length,
-    };
-  }, [activities]);
-
-  const filteredActivities = useMemo(() => {
-    return activities.filter((a) => {
-      if (typeFilter !== "all" && a.activity_type !== typeFilter) return false;
-      if (statusFilter !== "all" && a.status !== statusFilter) return false;
-      return true;
-    });
-  }, [activities, typeFilter, statusFilter]);
+  const handleSaveMeddic = () => {
+    if (!detail) return;
+    try {
+      localStorage.setItem(`companion_meddic_deal_${detail.deal.id}`, JSON.stringify(meddic));
+    } catch {
+      // Ignore storage errors
+    }
+    setMeddicOpen(false);
+  };
 
   if (loadingList) {
     return (
@@ -254,11 +298,12 @@ export function DealsPipelineView({
     );
   }
 
-  const { deal, company, contact, email_drafts: emailDrafts } = detail;
+  const { deal, company, contact, activities, email_drafts: emailDrafts } = detail;
   const activeStageIdx = STAGE_ORDER[deal.stage] ?? 0;
   const currentStageMeta = PIPELINE_STAGES[activeStageIdx] ?? PIPELINE_STAGES[0];
   const leadScore = contact?.lead_score ?? company?.health_score ?? 50;
   const tier = scoreTier(leadScore);
+  const meddicFilledCount = Object.values(meddic).filter((v) => v.trim().length > 0).length;
 
   return (
     <div className="relative space-y-4">
@@ -328,14 +373,16 @@ export function DealsPipelineView({
               </div>
               <div className="shrink-0 text-right">
                 <div className="font-semibold text-emerald-300">{money(d.amount)}</div>
-                <div className="text-[10px] uppercase text-slate-500">{d.stage.replace("_", " ")}</div>
+                <div className="text-[10px] uppercase text-slate-500">
+                  {d.stage.replace("_", " ")}
+                </div>
               </div>
             </button>
           ))}
         </div>
       )}
 
-      {/* Top Horizontal Lead Pipeline Summary Strip (JOGAJOG Style) */}
+      {/* Top Horizontal Lead Pipeline Summary Strip */}
       <div className="grid grid-cols-2 divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-900/90 md:grid-cols-6 md:divide-x md:divide-y-0">
         <div className="p-3.5">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
@@ -354,8 +401,12 @@ export function DealsPipelineView({
           <div className="mt-1 truncate text-xs font-semibold text-white">
             {contact?.full_name ?? deal.contact_name ?? "Unassigned"}
           </div>
-          <div className="truncate text-[11px] text-slate-400">{contact?.job_title || "Decision Maker"}</div>
-          <div className="truncate text-[10px] text-slate-500">{contact?.phone || contact?.email}</div>
+          <div className="truncate text-[11px] text-slate-400">
+            {contact?.job_title || "Decision Maker"}
+          </div>
+          <div className="truncate text-[10px] text-slate-500">
+            {contact?.phone || contact?.email}
+          </div>
         </div>
 
         <div className="p-3.5">
@@ -382,7 +433,9 @@ export function DealsPipelineView({
           <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
             Assigned To
           </div>
-          <div className="mt-1 truncate text-xs font-semibold capitalize text-white">{deal.owner}</div>
+          <div className="mt-1 truncate text-xs font-semibold capitalize text-white">
+            {deal.owner}
+          </div>
           <div className="truncate text-[11px] text-slate-400">Agency Owner</div>
           <div className="truncate text-[10px] text-slate-500">
             Close: {formatDateLabel(deal.expected_close_date)}
@@ -396,10 +449,18 @@ export function DealsPipelineView({
             </div>
             <div className="mt-1.5 flex items-center gap-2">
               <div className="grid h-7 w-7 grid-cols-2 gap-0.5 rounded border border-slate-700 bg-slate-950 p-0.5">
-                <span className={`rounded-[1px] ${leadScore >= 25 ? "bg-indigo-500/70" : "bg-slate-800"}`} />
-                <span className={`rounded-[1px] ${leadScore >= 50 ? "bg-indigo-500/70" : "bg-slate-800"}`} />
-                <span className={`rounded-[1px] ${leadScore >= 75 ? "bg-emerald-400" : "bg-slate-800"}`} />
-                <span className={`rounded-[1px] ${leadScore >= 90 ? "bg-emerald-400" : "bg-slate-800"}`} />
+                <span
+                  className={`rounded-[1px] ${leadScore >= 25 ? "bg-indigo-500/70" : "bg-slate-800"}`}
+                />
+                <span
+                  className={`rounded-[1px] ${leadScore >= 50 ? "bg-indigo-500/70" : "bg-slate-800"}`}
+                />
+                <span
+                  className={`rounded-[1px] ${leadScore >= 75 ? "bg-emerald-400" : "bg-slate-800"}`}
+                />
+                <span
+                  className={`rounded-[1px] ${leadScore >= 90 ? "bg-emerald-400" : "bg-slate-800"}`}
+                />
               </div>
               <div>
                 <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${tier.cls}`}>
@@ -410,21 +471,30 @@ export function DealsPipelineView({
             </div>
           </div>
 
-          {onAskCompanion && (
+          <div className="flex flex-col gap-1">
             <button
               type="button"
-              onClick={() =>
-                onAskCompanion(
-                  `Audit deal #${deal.id} (${deal.title} at ${company?.name ?? deal.company_name}) and recommend our next best move and offer lever.`
-                )
-              }
-              title="Ask AI Companion to Audit Deal"
-              className="flex flex-col items-center gap-1 rounded-lg border border-indigo-500/40 bg-indigo-600/15 px-2 py-1.5 text-[10px] font-semibold text-indigo-300 hover:bg-indigo-600/25"
+              onClick={() => setMeddicOpen(true)}
+              title="Open MEDDIC Qualification"
+              className="inline-flex items-center justify-center gap-1 rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[10px] font-semibold text-slate-200 hover:border-indigo-500/50 hover:text-white"
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>AI Audit</span>
+              <ClipboardCheck className="h-3 w-3 text-indigo-400" />
+              MEDDIC ({meddicFilledCount}/6)
             </button>
-          )}
+            {onAskCompanion && (
+              <button
+                type="button"
+                onClick={() =>
+                  onAskCompanion(
+                    `Audit deal #${deal.id} (${deal.title} at ${company?.name ?? deal.company_name}) and recommend our next best move and offer lever.`
+                  )
+                }
+                className="inline-flex items-center justify-center gap-1 rounded-md border border-indigo-500/40 bg-indigo-600/15 px-2 py-1 text-[10px] font-semibold text-indigo-300 hover:bg-indigo-600/25"
+              >
+                <Sparkles className="h-3 w-3" /> AI Audit
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -468,7 +538,7 @@ export function DealsPipelineView({
           })}
         </div>
 
-        {/* Days in Stage Pill + Quick Closed Lost Toggle */}
+        {/* Days in Stage Pill */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex items-center gap-1.5 rounded-md border border-slate-800 bg-slate-900 px-2.5 py-1 text-[11px] text-slate-300">
             <Calendar className="h-3.5 w-3.5 text-slate-400" />
@@ -498,9 +568,9 @@ export function DealsPipelineView({
         </div>
       </div>
 
-      {/* Two-Column Split Body: Left Details Form | Right Activity Timeline */}
+      {/* Two-Column Split Body: Left Details Form | Right JOGAJOG Activity Timeline */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* LEFT COLUMN: Details Form */}
+        {/* LEFT COLUMN: Details + Documents & Contacts */}
         <form
           onSubmit={handleSaveChanges}
           className="space-y-5 rounded-xl border border-slate-800 bg-slate-900/80 p-4 lg:col-span-7"
@@ -624,10 +694,63 @@ export function DealsPipelineView({
             </div>
           </div>
 
-          {/* Contact Persons Section */}
+          {/* Documents & Contacts Section */}
           <div className="space-y-3 border-t border-slate-800 pt-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold text-white">Contact Persons</h3>
+            <h3 className="text-xs font-semibold text-white">Documents &amp; Contacts</h3>
+
+            {/* Proposal & BOQ File Uploads */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-dashed border-slate-700 bg-slate-950/70 px-3 py-2 text-xs text-slate-300 hover:border-indigo-500/50">
+                <span className="inline-flex items-center gap-2">
+                  <Upload className="h-3.5 w-3.5 text-indigo-400" />
+                  {uploadingDoc ? "Uploading..." : "Upload Proposal Document"}
+                </span>
+                <input
+                  type="file"
+                  className="hidden"
+                  disabled={uploadingDoc}
+                  onChange={(e) => void handleFileUpload("proposal", e)}
+                />
+              </label>
+
+              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-dashed border-slate-700 bg-slate-950/70 px-3 py-2 text-xs text-slate-300 hover:border-indigo-500/50">
+                <span className="inline-flex items-center gap-2">
+                  <Upload className="h-3.5 w-3.5 text-emerald-400" />
+                  {uploadingDoc ? "Uploading..." : "Upload BOQ / SOW"}
+                </span>
+                <input
+                  type="file"
+                  className="hidden"
+                  disabled={uploadingDoc}
+                  onChange={(e) => void handleFileUpload("boq", e)}
+                />
+              </label>
+            </div>
+
+            {uploadStatus && (
+              <div className="text-[11px] text-emerald-300">{uploadStatus}</div>
+            )}
+
+            {dealDocs.length > 0 && (
+              <div className="space-y-1.5">
+                {dealDocs.map((doc) => (
+                  <div
+                    key={doc.path}
+                    className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-1.5 text-[11px] text-slate-300"
+                  >
+                    <span className="inline-flex items-center gap-1.5 truncate">
+                      <FileText className="h-3.5 w-3.5 shrink-0 text-indigo-400" />
+                      <span className="truncate">{doc.virtual_path}</span>
+                    </span>
+                    <span className="shrink-0 text-slate-500">{doc.size_bytes} B</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Contact Persons */}
+            <div className="flex items-center justify-between pt-2">
+              <span className="text-xs font-semibold text-white">Contact Persons</span>
               <button
                 type="button"
                 onClick={() => setModalKind("contact")}
@@ -674,245 +797,107 @@ export function DealsPipelineView({
           </div>
         </form>
 
-        {/* RIGHT COLUMN: Activity Timeline & Email Conversations */}
-        <div className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/80 p-4 lg:col-span-5">
-          {/* Header + Status Filter */}
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-white">Activity</h3>
-            <select
-              aria-label="Filter activities by status"
-              value={statusFilter}
-              onChange={(e) =>
-                setStatusFilter(e.target.value as "all" | "planned" | "completed" | "missed")
-              }
-              className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] text-slate-200 focus:border-indigo-500 focus:outline-none"
-            >
-              <option value="all">Status: All</option>
-              <option value="planned">Status: Active / Planned</option>
-              <option value="completed">Status: Completed</option>
-              <option value="missed">Status: Missed</option>
-            </select>
-          </div>
-
-          {/* Filter Pills with Counts */}
-          <div className="flex flex-wrap gap-1.5">
-            {(
-              [
-                ["all", `All (${counts.all})`],
-                ["meeting", `Meeting (${counts.meeting})`],
-                ["call", `Call (${counts.call})`],
-                ["email", `Email (${counts.email})`],
-                ["note", `Note (${counts.note})`],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setTypeFilter(key)}
-                className={`rounded-md border px-2 py-1 text-[11px] font-medium transition ${
-                  typeFilter === key
-                    ? "border-indigo-500 bg-indigo-600 text-white"
-                    : "border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-700"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {/* Activity History Toolbar */}
-          <div className="flex items-center justify-between border-t border-slate-800 pt-3">
-            <span className="text-xs font-semibold text-white">Activity History</span>
-            <button
-              type="button"
-              onClick={() => setModalKind("activity")}
-              className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-800"
-            >
-              <Plus className="h-3 w-3" /> New
-            </button>
-          </div>
-
-          {/* Email Conversations Box */}
-          <div className="rounded-lg border border-slate-800 bg-slate-950/60">
-            <div className="flex items-center justify-between border-b border-slate-800 px-3 py-2">
-              <button
-                type="button"
-                onClick={() => setEmailOpen((v) => !v)}
-                className="flex items-center gap-1.5 text-xs font-semibold text-white"
-              >
-                <ChevronDown className={`h-3.5 w-3.5 transition ${emailOpen ? "" : "-rotate-90"}`} />
-                Email Conversations ({emailDrafts.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setModalKind("draft")}
-                className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] font-medium text-slate-200 hover:border-indigo-500/50 hover:text-white"
-              >
-                <Mail className="h-3 w-3" /> Compose Email
-              </button>
-            </div>
-            {emailOpen && (
-              <div className="p-3">
-                {emailDrafts.length === 0 ? (
-                  <p className="py-2 text-center text-[11px] text-slate-500">
-                    No email conversations yet.
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    {emailDrafts.map((ed) => (
-                      <div
-                        key={ed.id}
-                        className="rounded-lg border border-slate-800 bg-slate-900/70 p-2.5 text-[11px]"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-white">{ed.subject}</span>
-                          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] uppercase text-slate-300">
-                            {ed.status}
-                          </span>
-                        </div>
-                        <p className="mt-1 line-clamp-2 text-slate-400">{ed.body}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Vertical Timeline Cards */}
-          <div className="relative space-y-3 pl-6">
-            <div className="absolute bottom-2 left-2.5 top-2 w-px bg-slate-800" />
-            {filteredActivities.length === 0 ? (
-              <p className="py-4 text-center text-xs text-slate-500">
-                No activities match the current filter.
-              </p>
-            ) : (
-              filteredActivities.map((act) => {
-                const draft = outcomeDrafts[act.id] ?? { outcome: "", summary: "" };
-                const isDone = act.status === "completed";
-                return (
-                  <div key={act.id} className="relative">
-                    <span
-                      className={`absolute -left-6 top-3 flex h-5 w-5 items-center justify-center rounded-full border ${
-                        isDone
-                          ? "border-emerald-500/50 bg-emerald-500/20 text-emerald-300"
-                          : act.status === "missed"
-                            ? "border-rose-500/50 bg-rose-500/20 text-rose-300"
-                            : "border-indigo-500/50 bg-indigo-500/20 text-indigo-300"
-                      }`}
-                    >
-                      <ActivityIcon type={act.activity_type} />
-                    </span>
-
-                    <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3 text-xs">
-                      <div className="flex flex-wrap items-center justify-between gap-1.5">
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                              isDone
-                                ? "bg-emerald-500/15 text-emerald-300"
-                                : act.status === "missed"
-                                  ? "bg-rose-500/15 text-rose-300"
-                                  : "bg-sky-500/15 text-sky-300"
-                            }`}
-                          >
-                            ● {isDone ? "Completed" : act.status === "missed" ? "Missed" : "Active"}
-                          </span>
-                          <span className="font-semibold capitalize text-white">
-                            {act.activity_type}
-                          </span>
-                          <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
-                            {deal.stage.replace("_", " ")}
-                          </span>
-                        </div>
-                        <span className="text-[10px] text-slate-500">
-                          {formatDateLabel(act.created_at)}
-                        </span>
-                      </div>
-
-                      <div className="mt-1 flex items-center gap-2 text-[11px] text-slate-400">
-                        <Users className="h-3 w-3" />
-                        <span>{act.created_by}</span>
-                        {act.due_at && (
-                          <span className="inline-flex items-center gap-1 text-slate-500">
-                            • <Clock className="h-3 w-3" /> Due: {formatDateLabel(act.due_at)}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="mt-2 rounded-lg bg-slate-900/90 px-2.5 py-2 text-slate-200">
-                        {act.summary}
-                      </div>
-
-                      {isDone ? (
-                        <div className="mt-2.5 rounded-lg border border-sky-500/30 bg-sky-950/40 p-2.5 text-[11px] text-sky-100">
-                          <div className="font-semibold text-sky-300">Outcome</div>
-                          <p className="mt-0.5 text-slate-200">
-                            {act.outcome || "Marked completed."}
-                          </p>
-                          {act.completed_at && (
-                            <div className="mt-1.5 text-[10px] text-sky-300/70">
-                              Completed {formatDateLabel(act.completed_at)}
-                            </div>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="mt-2.5 space-y-2 rounded-lg border border-slate-800 bg-slate-900/60 p-2.5">
-                          <div className="text-[11px] font-semibold text-slate-300">
-                            Outcome &amp; Summary
-                          </div>
-                          <input
-                            type="text"
-                            value={draft.outcome}
-                            onChange={(e) =>
-                              setOutcomeDrafts((prev) => ({
-                                ...prev,
-                                [act.id]: { ...draft, outcome: e.target.value },
-                              }))
-                            }
-                            placeholder="Outcome * (Required to unlock next steps)"
-                            className="w-full rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-[11px] text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
-                          />
-                          <textarea
-                            rows={2}
-                            value={draft.summary}
-                            onChange={(e) =>
-                              setOutcomeDrafts((prev) => ({
-                                ...prev,
-                                [act.id]: { ...draft, summary: e.target.value },
-                              }))
-                            }
-                            placeholder="Summary notes..."
-                            className="w-full rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-[11px] text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
-                          />
-                          <div className="flex flex-wrap items-center gap-2 pt-1">
-                            <button
-                              type="button"
-                              onClick={() => setModalKind("activity")}
-                              className="rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
-                            >
-                              + Next Activity
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busyActivityId === act.id}
-                              onClick={() => void handleMarkDone(act)}
-                              className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
-                            >
-                              <Check className="h-3 w-3" />
-                              {busyActivityId === act.id ? "Saving..." : "Mark Done"}
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
+        {/* RIGHT COLUMN: Shared JOGAJOG Activity Timeline */}
+        <div className="lg:col-span-5">
+          <ActivityTimeline
+            activities={activities}
+            stageBadge={deal.stage.replace("_", " ")}
+            emailDrafts={emailDrafts}
+            onNewActivity={() => setModalKind("activity")}
+            onComposeEmail={() => setModalKind("draft")}
+            onChanged={async () => {
+              await loadDetail(deal.id);
+              await onDataChanged();
+            }}
+          />
         </div>
       </div>
+
+      {/* MEDDIC Qualification Modal */}
+      {meddicOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-xl rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div>
+                <h3 className="text-sm font-semibold text-white">
+                  MEDDIC Qualification — {deal.title}
+                </h3>
+                <p className="text-[11px] text-slate-400">
+                  Score deal qualification across all 6 B2B enterprise criteria.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMeddicOpen(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {(
+                [
+                  ["metrics", "Metrics (Quantified ROI)"],
+                  ["economicBuyer", "Economic Buyer"],
+                  ["decisionCriteria", "Decision Criteria"],
+                  ["decisionProcess", "Decision Process"],
+                  ["identifyPain", "Identify Pain"],
+                  ["champion", "Champion"],
+                ] as const
+              ).map(([field, label]) => (
+                <div key={field}>
+                  <label className="mb-1 block text-[11px] font-medium text-slate-300">
+                    {label}
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={meddic[field]}
+                    onChange={(e) => setMeddic((prev) => ({ ...prev, [field]: e.target.value }))}
+                    placeholder={`Enter ${label.toLowerCase()}...`}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none"
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-3">
+              {onAskCompanion ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleSaveMeddic();
+                    onAskCompanion(
+                      `Score MEDDIC qualification for deal #${deal.id} (${deal.title}) and highlight any gaps we need to close before proposal sign-off.`
+                    );
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-3 py-1.5 text-xs font-medium text-indigo-200 hover:bg-indigo-500/25"
+                >
+                  <Sparkles className="h-3.5 w-3.5" /> Ask AI to Score MEDDIC
+                </button>
+              ) : (
+                <div />
+              )}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMeddicOpen(false)}
+                  className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:bg-slate-800"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSaveMeddic}
+                  className="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
+                >
+                  Save MEDDIC
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {modalKind && (
         <CrmFormModal
