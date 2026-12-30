@@ -177,7 +177,14 @@ export interface PendingApprovalItem {
 }
 
 export interface UIArtifact {
-  type: "action_queue" | "call_brief" | "table" | "deal_card" | "email_draft" | "markdown_report";
+  type:
+    | "analytics_view"
+    | "action_queue"
+    | "call_brief"
+    | "table"
+    | "deal_card"
+    | "email_draft"
+    | "markdown_report";
   title: string;
   data: Record<string, unknown>;
 }
