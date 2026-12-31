@@ -4,3 +4,5 @@
 - in **DAKCRM** is fully ai-native software.
 
 next we polish our existing plan via **/retro** skills.
+
+next part build vai fully **SOFTWARE-FACTORY**
