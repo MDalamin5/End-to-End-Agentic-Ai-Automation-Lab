@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import {
   Activity as ActivityIcon,
   Briefcase,
@@ -27,10 +27,16 @@ import type {
   UserRole,
 } from "./api/types";
 import { CommandCenter } from "./components/CommandCenter";
-import { CompanionChat } from "./components/CompanionChat";
-import { CrmViews } from "./components/CrmViews";
-import { HitlApprovalModal } from "./components/HitlApprovalModal";
-import { KpiBar } from "./components/KpiBar";
+
+const CompanionChat = lazy(() =>
+  import("./components/CompanionChat").then((m) => ({ default: m.CompanionChat }))
+);
+const CrmViews = lazy(() =>
+  import("./components/CrmViews").then((m) => ({ default: m.CrmViews }))
+);
+const HitlApprovalModal = lazy(() =>
+  import("./components/HitlApprovalModal").then((m) => ({ default: m.HitlApprovalModal }))
+);
 
 const NAV_ITEMS: { id: NavTab; label: string; icon: typeof Sparkles }[] = [
   { id: "command", label: "Command Center", icon: Sparkles },
@@ -460,10 +466,6 @@ export default function App() {
 
         {/* Full-Width Main CRM Workspace */}
         <main className="flex flex-1 flex-col gap-4 p-4 lg:p-5">
-          {activeTab !== "command" && (
-            <KpiBar snapshot={snapshot} onOpenApprovals={() => setShowApprovals(true)} />
-          )}
-
           <section className="flex-1">
             {activeTab === "command" ? (
               <CommandCenter
@@ -480,13 +482,19 @@ export default function App() {
                 onOpenApprovals={() => setShowApprovals(true)}
               />
             ) : (
-              <CrmViews
-                tab={activeTab}
-                refreshKey={refreshKey}
-                onCompleteActivity={handleCompleteActivity}
-                onDataChanged={handleDataChanged}
-                onAskCompanion={handleSendChat}
-              />
+              <Suspense
+                fallback={
+                  <div className="py-16 text-center text-xs text-slate-400">Loading view...</div>
+                }
+              >
+                <CrmViews
+                  tab={activeTab}
+                  refreshKey={refreshKey}
+                  onCompleteActivity={handleCompleteActivity}
+                  onDataChanged={handleDataChanged}
+                  onAskCompanion={handleSendChat}
+                />
+              </Suspense>
             )}
           </section>
         </main>
@@ -504,34 +512,44 @@ export default function App() {
               drawerMode === "wide" ? "w-[88vw] max-w-[1440px]" : "w-[420px] max-w-[95vw]"
             }`}
           >
-            <CompanionChat
-              threadId={threadId}
-              threads={threads}
-              turns={turns}
-              streaming={streaming}
-              snapshot={snapshot}
-              wide={drawerMode === "wide"}
-              onToggleWide={() =>
-                setDrawerMode((prev) => (prev === "wide" ? "compact" : "wide"))
+            <Suspense
+              fallback={
+                <div className="flex h-full items-center justify-center bg-slate-900 text-xs text-slate-400">
+                  Loading Companion AI...
+                </div>
               }
-              onClose={() => setDrawerMode("closed")}
-              onSend={handleSendChat}
-              onOpenApprovals={() => setShowApprovals(true)}
-              onSelectThread={handleSelectThread}
-              onNewThread={handleNewThread}
-              onRefreshData={handleDataChanged}
-            />
+            >
+              <CompanionChat
+                threadId={threadId}
+                threads={threads}
+                turns={turns}
+                streaming={streaming}
+                snapshot={snapshot}
+                wide={drawerMode === "wide"}
+                onToggleWide={() =>
+                  setDrawerMode((prev) => (prev === "wide" ? "compact" : "wide"))
+                }
+                onClose={() => setDrawerMode("closed")}
+                onSend={handleSendChat}
+                onOpenApprovals={() => setShowApprovals(true)}
+                onSelectThread={handleSelectThread}
+                onNewThread={handleNewThread}
+                onRefreshData={handleDataChanged}
+              />
+            </Suspense>
           </div>
         </div>
       )}
 
       {showApprovals && (
-        <HitlApprovalModal
-          approvals={approvals}
-          busy={streaming}
-          onClose={() => setShowApprovals(false)}
-          onDecide={handleHitlDecision}
-        />
+        <Suspense fallback={null}>
+          <HitlApprovalModal
+            approvals={approvals}
+            busy={streaming}
+            onClose={() => setShowApprovals(false)}
+            onDecide={handleHitlDecision}
+          />
+        </Suspense>
       )}
     </div>
   );
