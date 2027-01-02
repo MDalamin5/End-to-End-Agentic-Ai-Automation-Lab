@@ -7,7 +7,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  FileText,
   Mail,
   Phone,
   RefreshCw,
@@ -15,7 +14,6 @@ import {
   Sparkles,
   ThumbsUp,
   Timer,
-  User,
   Video,
   X,
 } from "lucide-react";
@@ -52,35 +50,20 @@ interface AttentionItem {
   kind: AttentionKind;
   channel: ActivityChannel;
   title: string;
-  owner: string;
   companyName: string;
   timestamp: string;
   sortTime: number;
   priorityRank: number;
-  outcomeLabel: string;
-  outcomeText: string;
-  summaryLabel: string;
-  summaryText: string;
+  previewText: string;
+  detailText: string;
   offerText?: string;
   badgeText?: string;
   recommendation?: ActionRecommendation;
   activity?: Activity;
 }
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const INITIAL_CARD_LIMIT = 6;
 
 function money(n: number): string {
   if (n >= 1_000_000) return `$${(n / 1_000_000).toFixed(2)}M`;
@@ -88,17 +71,11 @@ function money(n: number): string {
   return `$${Math.round(n)}`;
 }
 
-function formatDateTime(iso: string | null): string {
+function formatShortDate(iso: string | null): string {
   if (!iso) return "Scheduled";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString("en-US", {
-    month: "short",
-    day: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 function ChannelIcon({ channel }: { channel: ActivityChannel }) {
@@ -123,17 +100,15 @@ function AttentionCard({
   onAskCompanion: (prompt: string) => void;
   onCompleteActivity: (id: number) => void;
 }) {
-  const [outcomeOpen, setOutcomeOpen] = useState(true);
-  const [summaryOpen, setSummaryOpen] = useState(true);
+  const [expanded, setExpanded] = useState(false);
 
   return (
     <div className="flex flex-col justify-between rounded-xl border border-slate-800 bg-slate-900/90 p-3.5 transition hover:border-slate-700">
       <div>
-        {/* Channel header */}
         <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
           <span className="inline-flex items-center gap-1.5">
             <ChannelIcon channel={item.channel} />
-            {item.channel === "task" ? "ACTION / TASK" : item.channel}
+            {item.channel === "task" ? "Action" : item.channel}
           </span>
           {item.badgeText && (
             <span
@@ -150,71 +125,45 @@ function AttentionCard({
           )}
         </div>
 
-        {/* Title */}
-        <h4 className="mt-2 line-clamp-2 text-sm font-semibold text-white">{item.title}</h4>
+        <h4 className="mt-1.5 line-clamp-2 text-sm font-semibold text-white">{item.title}</h4>
 
-        {/* Stacked metadata pills (Owner, Company, Timestamp) */}
-        <div className="mt-2.5 flex flex-col items-start gap-1.5">
-          <span className="inline-flex items-center gap-1.5 rounded border border-slate-800 bg-slate-950/80 px-2 py-0.5 text-[11px] text-slate-300">
-            <User className="h-3 w-3 text-slate-400" />
-            {item.owner}
-          </span>
-          <span className="inline-flex max-w-full items-center gap-1.5 truncate rounded border border-slate-800 bg-slate-950/80 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-200">
-            <Building2 className="h-3 w-3 shrink-0 text-slate-400" />
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-400">
+          <span className="inline-flex items-center gap-1 truncate font-medium text-slate-300">
+            <Building2 className="h-3 w-3 shrink-0 text-slate-500" />
             <span className="truncate">{item.companyName}</span>
           </span>
-          <span className="inline-flex items-center gap-1.5 rounded border border-slate-800 bg-slate-950/80 px-2 py-0.5 text-[10px] text-slate-400">
-            <Calendar className="h-3 w-3 text-slate-500" />
+          <span className="inline-flex items-center gap-1 text-slate-500">
+            <Calendar className="h-3 w-3" />
             {item.timestamp}
           </span>
         </div>
 
-        {/* Collapsible OUTCOME / RATIONALE box */}
-        <div className="mt-3 rounded-lg border border-slate-800 bg-slate-950/70">
-          <button
-            type="button"
-            onClick={() => setOutcomeOpen((v) => !v)}
-            className="flex w-full items-center justify-between px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 hover:text-slate-200"
-          >
-            <span className="inline-flex items-center gap-1">
-              <FileText className="h-3 w-3" /> {item.outcomeLabel}
-            </span>
-            <ChevronDown className={`h-3 w-3 transition ${outcomeOpen ? "" : "-rotate-90"}`} />
-          </button>
-          {outcomeOpen && (
-            <div className="border-t border-slate-800/80 px-2.5 py-2 text-[11px] leading-relaxed text-slate-300">
-              {item.outcomeText}
-            </div>
-          )}
-        </div>
+        <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-300">
+          {item.previewText}
+        </p>
 
-        {/* Collapsible SUMMARY / COACHING box */}
-        <div className="mt-2 rounded-lg border border-slate-800 bg-slate-950/70">
-          <button
-            type="button"
-            onClick={() => setSummaryOpen((v) => !v)}
-            className="flex w-full items-center justify-between px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 hover:text-slate-200"
-          >
-            <span className="inline-flex items-center gap-1">
-              <FileText className="h-3 w-3" /> {item.summaryLabel}
-            </span>
-            <ChevronDown className={`h-3 w-3 transition ${summaryOpen ? "" : "-rotate-90"}`} />
-          </button>
-          {summaryOpen && (
-            <div className="border-t border-slate-800/80 px-2.5 py-2 text-[11px] leading-relaxed text-slate-300">
-              <p>{item.summaryText}</p>
-              {item.offerText && item.offerText !== "None needed" && (
-                <p className="mt-1.5 rounded bg-emerald-500/10 px-2 py-1 text-[10px] text-emerald-300">
-                  <span className="font-semibold">Offer: </span>
-                  {item.offerText}
-                </p>
-              )}
-            </div>
-          )}
-        </div>
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-slate-400 hover:text-indigo-300"
+        >
+          <ChevronDown className={`h-3 w-3 transition ${expanded ? "rotate-180" : ""}`} />
+          {expanded ? "Hide details" : "Outcome & coaching"}
+        </button>
+
+        {expanded && (
+          <div className="mt-2 space-y-1.5 rounded-lg border border-slate-800 bg-slate-950/70 p-2.5 text-[11px] leading-relaxed text-slate-300">
+            <p>{item.detailText}</p>
+            {item.offerText && item.offerText !== "None needed" && (
+              <p className="rounded bg-emerald-500/10 px-2 py-1 text-[10px] text-emerald-300">
+                <span className="font-semibold">Offer: </span>
+                {item.offerText}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Card Footer Actions */}
       <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-slate-800/80 pt-2.5">
         {item.recommendation ? (
           <>
@@ -240,7 +189,7 @@ function AttentionCard({
               type="button"
               onClick={() => onSnooze(item.recommendation!.id)}
               title="Snooze to tomorrow"
-              className="inline-flex items-center gap-1 rounded-md border border-slate-700 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800"
+              className="rounded-md border border-slate-700 p-1 text-slate-300 hover:bg-slate-800"
             >
               <Timer className="h-3 w-3" />
             </button>
@@ -248,7 +197,7 @@ function AttentionCard({
               type="button"
               onClick={() => onDismiss(item.recommendation!.id)}
               title="Dismiss"
-              className="inline-flex items-center gap-1 rounded-md border border-slate-800 px-2 py-1 text-[11px] text-slate-400 hover:bg-slate-800 hover:text-white"
+              className="rounded-md border border-slate-800 p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
             >
               <X className="h-3 w-3" />
             </button>
@@ -295,16 +244,12 @@ export function CommandCenter({
   onCompleteActivity,
   onOpenApprovals,
 }: CommandCenterProps) {
-  const [monthIdx, setMonthIdx] = useState(11); // Dec
+  const [monthIdx, setMonthIdx] = useState(11);
   const [year, setYear] = useState(2026);
-  const [comparePeriods, setComparePeriods] = useState(true);
-  const [myLeadsOnly, setMyLeadsOnly] = useState(false);
-
-  const [scopeFilter, setScopeFilter] = useState<"mine" | "all" | "unassigned">("all");
   const [kindFilter, setKindFilter] = useState<"all" | "lead" | "activity">("all");
-  const [ownerFilter, setOwnerFilter] = useState<string>("all");
   const [channelFilter, setChannelFilter] = useState<"all" | ActivityChannel>("all");
-  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "priority">("newest");
+  const [sortBy, setSortBy] = useState<"priority" | "newest">("priority");
+  const [showAll, setShowAll] = useState(false);
 
   const [deals, setDeals] = useState<Deal[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -313,53 +258,25 @@ export function CommandCenter({
 
   useEffect(() => {
     let active = true;
-    const load = async () => {
-      try {
-        const [d, ct, co, act] = await Promise.all([
-          api.getDeals(),
-          api.getContacts(),
-          api.getCompanies(),
-          api.getActivities(),
-        ]);
+    Promise.all([api.getDeals(), api.getContacts(), api.getCompanies(), api.getActivities()])
+      .then(([d, ct, co, act]) => {
         if (active) {
           setDeals(d);
           setContacts(ct);
           setCompanies(co);
           setActivities(act);
         }
-      } catch {
-        // Core briefing/snapshot still renders cleanly
-      }
-    };
-    void load();
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
   }, [refreshKey]);
 
-  const companyById = useMemo(() => {
-    const map = new Map<number, Company>();
-    for (const c of companies) map.set(c.id, c);
-    return map;
-  }, [companies]);
+  const companyById = useMemo(() => new Map(companies.map((c) => [c.id, c])), [companies]);
+  const dealById = useMemo(() => new Map(deals.map((d) => [d.id, d])), [deals]);
+  const contactById = useMemo(() => new Map(contacts.map((c) => [c.id, c])), [contacts]);
 
-  const dealById = useMemo(() => {
-    const map = new Map<number, Deal>();
-    for (const d of deals) map.set(d.id, d);
-    return map;
-  }, [deals]);
-
-  const contactById = useMemo(() => {
-    const map = new Map<number, Contact>();
-    for (const c of contacts) map.set(c.id, c);
-    return map;
-  }, [contacts]);
-
-  // Derived KPI metrics from live DB records
-  const qualifiedCount = useMemo(
-    () => contacts.filter((c) => c.lead_status === "qualified").length,
-    [contacts]
-  );
   const wonDeals = useMemo(() => deals.filter((d) => d.stage === "closed_won"), [deals]);
   const lostDeals = useMemo(() => deals.filter((d) => d.stage === "closed_lost"), [deals]);
   const transferredLeads = useMemo(
@@ -381,7 +298,6 @@ export function CommandCenter({
     return `${entityType} #${entityId}`;
   };
 
-  // Build unified "Need your attention" items from AI Recommendations + Activities
   const allAttentionItems = useMemo<AttentionItem[]>(() => {
     const items: AttentionItem[] = [];
     const recs: ActionRecommendation[] = [
@@ -392,38 +308,34 @@ export function CommandCenter({
 
     for (const rec of recs) {
       const channel: ActivityChannel =
-        rec.action_type === "call"
-          ? "call"
-          : rec.action_type === "email"
-            ? "email"
-            : "task";
+        rec.action_type === "call" ? "call" : rec.action_type === "email" ? "email" : "task";
       const isDoNow = briefing?.do_now?.id === rec.id;
       items.push({
         key: `rec-${rec.id}`,
         kind: "lead",
         channel,
         title: rec.title,
-        owner: "founder",
         companyName: resolveEntityCompany(rec.entity_type, rec.entity_id),
-        timestamp: `Horizon: ${rec.horizon.toUpperCase()}`,
+        timestamp: rec.horizon.toUpperCase(),
         sortTime: rec.created_at ? new Date(rec.created_at).getTime() : Date.now(),
         priorityRank: isDoNow ? 0 : rec.priority === "critical" ? 1 : rec.priority === "high" ? 2 : 3,
-        outcomeLabel: "Rationale",
-        outcomeText: rec.rationale,
-        summaryLabel: "Coaching & Next Step",
-        summaryText: rec.coaching_notes || "Follow agency playbook.",
+        previewText: rec.rationale,
+        detailText: rec.coaching_notes || "Follow agency playbook.",
         offerText: rec.recommended_offer,
         badgeText: isDoNow ? "DO NOW" : rec.priority.toUpperCase(),
         recommendation: rec,
       });
     }
 
-    // Add missed/planned/recent activities
-    const seenActivityIds = new Set<number>();
-    const combinedActivities = [...(briefing?.missed_overdue ?? []), ...activities];
-    for (const act of combinedActivities) {
-      if (seenActivityIds.has(act.id)) continue;
-      seenActivityIds.add(act.id);
+    // Only surface open/missed activities that actually need attention (not already completed noise)
+    const seenIds = new Set<number>();
+    const actionable = [
+      ...(briefing?.missed_overdue ?? []),
+      ...activities.filter((a) => a.status !== "completed"),
+    ];
+    for (const act of actionable) {
+      if (seenIds.has(act.id)) continue;
+      seenIds.add(act.id);
       const channel: ActivityChannel =
         act.activity_type === "call"
           ? "call"
@@ -436,60 +348,47 @@ export function CommandCenter({
         key: `act-${act.id}`,
         kind: "activity",
         channel,
-        title: act.activity_type === "call" ? "Follow-up" : act.summary,
-        owner: act.created_by || "founder",
+        title: act.summary,
         companyName: resolveEntityCompany(act.entity_type, act.entity_id),
-        timestamp: formatDateTime(act.due_at ?? act.created_at),
+        timestamp: formatShortDate(act.due_at ?? act.created_at),
         sortTime: new Date(act.due_at ?? act.created_at ?? 0).getTime(),
-        priorityRank: act.status === "missed" ? 1 : act.status === "planned" ? 2 : 4,
-        outcomeLabel: "Outcome",
-        outcomeText: act.outcome || (act.status === "missed" ? "Follow-up overdue — no outcome logged yet." : "Pending outcome."),
-        summaryLabel: "Summary",
-        summaryText: act.summary,
-        badgeText: act.status === "missed" ? "MISSED" : act.status === "completed" ? "DONE" : "ACTIVE",
+        priorityRank: act.status === "missed" ? 1 : 2,
+        previewText:
+          act.outcome ||
+          (act.status === "missed" ? "Overdue — needs immediate follow-up." : "Planned next step."),
+        detailText: act.summary,
+        badgeText: act.status === "missed" ? "MISSED" : "ACTIVE",
         activity: act,
       });
     }
-
     return items;
   }, [briefing, activities, companyById, dealById, contactById]);
 
-  const owners = useMemo(
-    () => Array.from(new Set(allAttentionItems.map((i) => i.owner))).sort(),
-    [allAttentionItems]
-  );
-
-  const counts = useMemo(() => {
-    return {
+  const counts = useMemo(
+    () => ({
       all: allAttentionItems.length,
       lead: allAttentionItems.filter((i) => i.kind === "lead").length,
       activity: allAttentionItems.filter((i) => i.kind === "activity").length,
-      mine: allAttentionItems.filter((i) => i.owner === "founder").length,
-      unassigned: allAttentionItems.filter((i) => !i.owner || i.owner === "unassigned").length,
       call: allAttentionItems.filter((i) => i.channel === "call").length,
       task: allAttentionItems.filter((i) => i.channel === "task").length,
       meeting: allAttentionItems.filter((i) => i.channel === "meeting").length,
       email: allAttentionItems.filter((i) => i.channel === "email").length,
-    };
-  }, [allAttentionItems]);
+    }),
+    [allAttentionItems]
+  );
 
   const filteredItems = useMemo(() => {
     const list = allAttentionItems.filter((item) => {
-      if (myLeadsOnly && item.owner !== "founder") return false;
-      if (scopeFilter === "mine" && item.owner !== "founder") return false;
-      if (scopeFilter === "unassigned" && item.owner && item.owner !== "unassigned") return false;
       if (kindFilter !== "all" && item.kind !== kindFilter) return false;
-      if (ownerFilter !== "all" && item.owner !== ownerFilter) return false;
       if (channelFilter !== "all" && item.channel !== channelFilter) return false;
       return true;
     });
+    return [...list].sort((a, b) =>
+      sortBy === "priority" ? a.priorityRank - b.priorityRank : b.sortTime - a.sortTime
+    );
+  }, [allAttentionItems, kindFilter, channelFilter, sortBy]);
 
-    return [...list].sort((a, b) => {
-      if (sortBy === "priority") return a.priorityRank - b.priorityRank;
-      if (sortBy === "oldest") return a.sortTime - b.sortTime;
-      return b.sortTime - a.sortTime;
-    });
-  }, [allAttentionItems, myLeadsOnly, scopeFilter, kindFilter, ownerFilter, channelFilter, sortBy]);
+  const visibleItems = showAll ? filteredItems : filteredItems.slice(0, INITIAL_CARD_LIMIT);
 
   const shiftMonth = (delta: number) => {
     const next = monthIdx + delta;
@@ -506,13 +405,12 @@ export function CommandCenter({
 
   return (
     <div className="space-y-4">
-      {/* Top Dashboard Header Bar (JOGAJOG Style) */}
+      {/* Clean Dashboard Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold tracking-tight text-white">Dashboard</h2>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Month Selector */}
-          <div className="inline-flex items-center rounded-lg border border-slate-700 bg-slate-900 text-xs font-medium text-white">
+        <div className="flex items-center gap-2">
+          <div className="inline-flex items-center rounded-lg border border-slate-800 bg-slate-900 text-xs font-medium text-white">
             <button
               type="button"
               onClick={() => shiftMonth(-1)}
@@ -521,7 +419,7 @@ export function CommandCenter({
             >
               <ChevronLeft className="h-3.5 w-3.5" />
             </button>
-            <span className="min-w-[74px] text-center">
+            <span className="min-w-[70px] text-center">
               {MONTHS[monthIdx]} {year}
             </span>
             <button
@@ -536,98 +434,39 @@ export function CommandCenter({
 
           <button
             type="button"
-            onClick={() => setComparePeriods((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
-              comparePeriods
-                ? "border-indigo-500/50 bg-indigo-600/20 text-indigo-200"
-                : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
-            }`}
+            onClick={onRefresh}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-50"
           >
-            <Calendar className="h-3.5 w-3.5" /> Compare Periods
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMyLeadsOnly((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
-              myLeadsOnly
-                ? "border-indigo-500 bg-indigo-600 text-white"
-                : "border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800"
-            }`}
-          >
-            <User className="h-3.5 w-3.5" /> My Leads
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            Refresh AI
           </button>
         </div>
       </div>
 
-      {/* 7-Column Architectural KPI Strip */}
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-800 bg-slate-800 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7">
-        {/* 1. NEW LEADS */}
-        <div className="bg-slate-900/95 p-3.5">
-          <div className="flex items-center justify-between gap-1">
-            <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-indigo-300">
-              NEW LEADS
-            </span>
-            {comparePeriods && (
-              <span className="text-[10px] font-semibold text-emerald-400">+12.5% ↗</span>
-            )}
-          </div>
-          <div className="mt-2 text-[11px] text-slate-400">New Leads This Month</div>
-          <div className="mt-1 text-xl font-bold text-white">
-            {snapshot?.contacts_count ?? contacts.length}
-          </div>
-          <div className="mt-1 text-[10px] text-slate-500">Total contacts in CRM</div>
-        </div>
-
-        {/* 2. PROSPECT */}
-        <div className="bg-slate-900/95 p-3.5">
-          <div className="flex items-center justify-between gap-1">
-            <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-sky-300">
-              PROSPECT
-            </span>
-            {comparePeriods && (
-              <span className="text-[10px] font-semibold text-emerald-400">+24.0% ↗</span>
-            )}
-          </div>
-          <div className="mt-2 text-[11px] text-slate-400">Qualified Prospects</div>
-          <div className="mt-1 text-xl font-bold text-white">{qualifiedCount}</div>
-          <div className="mt-1 text-[10px] text-slate-500">ICP qualified leads</div>
-        </div>
-
-        {/* 3. PIPELINE */}
-        <div className="bg-slate-900/95 p-3.5">
-          <div className="flex items-center justify-between gap-1">
-            <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-300">
-              PIPELINE
-            </span>
-            {comparePeriods && (
-              <span className="text-[10px] font-semibold text-emerald-400">+8.4% ↗</span>
-            )}
-          </div>
-          <div className="mt-2 text-[11px] text-slate-400">Total Pipeline Value</div>
-          <div className="mt-1 text-xl font-bold text-white">
+      {/* Focused 4-Card KPI Strip */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="rounded-xl border border-slate-800 bg-slate-900/95 p-4">
+          <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-300">
+            Pipeline
+          </span>
+          <div className="mt-2 text-2xl font-bold text-white">
             {money(snapshot?.open_pipeline_value ?? 0)}
           </div>
-          <div className="mt-1 text-[10px] text-slate-500">
-            {snapshot?.open_deals_count ?? 0} open deals (live)
+          <div className="mt-1 text-xs text-slate-400">
+            {snapshot?.open_deals_count ?? 0} open deals · {snapshot?.contacts_count ?? contacts.length} leads
           </div>
         </div>
 
-        {/* 4. WIN RATE */}
-        <div className="bg-slate-900/95 p-3.5">
-          <div className="flex items-center justify-between gap-1">
-            <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-300">
-              WIN RATE
-            </span>
+        <div className="rounded-xl border border-slate-800 bg-slate-900/95 p-4">
+          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-300">
+            Win Rate
+          </span>
+          <div className="mt-2 flex items-baseline gap-2">
+            <span className="text-2xl font-bold text-white">{winRatePct}%</span>
+            <span className="text-xs text-slate-400">{money(wonAmount)} won</span>
           </div>
-          <div className="mt-2 text-[11px] text-slate-400">Amount Conversion</div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className="text-xl font-bold text-white">{winRatePct}%</span>
-            <span className="truncate text-[10px] text-slate-400">
-              {money(wonAmount)} Won
-            </span>
-          </div>
-          <div className="mt-2 flex flex-wrap gap-1 text-[9px] font-semibold">
+          <div className="mt-1.5 flex flex-wrap gap-1.5 text-[10px] font-semibold">
             <span title="Win" className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-emerald-300">
               W: {wonDeals.length}
             </span>
@@ -640,103 +479,78 @@ export function CommandCenter({
           </div>
         </div>
 
-        {/* 5. OVERDUE */}
-        <div className="bg-slate-900/95 p-3.5">
-          <div className="flex items-center justify-between gap-1">
-            <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-rose-300">
-              OVERDUE
-            </span>
-            {comparePeriods && (
-              <span className="text-[10px] font-semibold text-rose-400">SLA Alert</span>
-            )}
-          </div>
-          <div className="mt-2 text-[11px] text-slate-400">Overdue &amp; Stale</div>
-          <div className="mt-1 text-xl font-bold text-white">
+        <div className="rounded-xl border border-slate-800 bg-slate-900/95 p-4">
+          <span className="rounded bg-rose-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-rose-300">
+            Overdue &amp; Risk
+          </span>
+          <div className="mt-2 text-2xl font-bold text-white">
             {(briefing?.missed_overdue_count ?? 0) + (snapshot?.stale_deals_count ?? 0)}
           </div>
-          <div className="mt-2 flex flex-wrap gap-1 text-[9px] font-semibold">
-            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-white">
-              STALE {snapshot?.stale_deals_count ?? 0}
+          <div className="mt-1.5 flex flex-wrap gap-1.5 text-[10px] font-semibold">
+            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-slate-200">
+              Stale {snapshot?.stale_deals_count ?? 0}
             </span>
             <span className="rounded bg-sky-500/20 px-1.5 py-0.5 text-sky-300">
-              URG {snapshot?.urgent_tickets_count ?? 0}
+              Urgent {snapshot?.urgent_tickets_count ?? 0}
             </span>
             <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-rose-300">
-              MISS {briefing?.missed_overdue_count ?? 0}
+              Missed {briefing?.missed_overdue_count ?? 0}
             </span>
           </div>
         </div>
 
-        {/* 6. FORECAST */}
-        <div className="bg-slate-900/95 p-3.5">
-          <div className="flex items-center justify-between gap-1">
-            <span className="rounded bg-violet-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-violet-300">
-              FORECAST
-            </span>
-          </div>
-          <div className="mt-2 text-[11px] text-slate-400">Weighted Forecast</div>
-          <div className="mt-1 text-xl font-bold text-white">
-            {money(snapshot?.weighted_pipeline_value ?? 0)}
-          </div>
-          <div className="mt-1 text-[10px] text-sky-300/90">
-            MRR {money(snapshot?.retainer_mrr ?? 0)}/mo
-          </div>
-        </div>
-
-        {/* 7. SDR ACTIVITY / HITL */}
         <button
           type="button"
           onClick={onOpenApprovals}
-          className="bg-slate-900/95 p-3.5 text-left transition hover:bg-slate-800/80"
+          className="rounded-xl border border-slate-800 bg-slate-900/95 p-4 text-left transition hover:border-slate-700"
         >
-          <div className="flex items-center justify-between gap-1">
-            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-300">
-              SDR / HITL
+          <div className="flex items-center justify-between">
+            <span className="rounded bg-violet-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-violet-300">
+              Forecast
             </span>
             {(snapshot?.pending_approvals_count ?? 0) > 0 && (
-              <span className="text-[10px] font-semibold text-violet-300">Review ↗</span>
+              <span className="text-[10px] font-semibold text-violet-300">
+                {snapshot?.pending_approvals_count} HITL ↗
+              </span>
             )}
           </div>
-          <div className="mt-2 text-[11px] text-slate-400">Done Today / HITL</div>
-          <div className="mt-1 text-xl font-bold text-white">
-            {briefing?.completed_today_count ?? 0}
-            <span className="ml-1.5 text-xs font-medium text-violet-300">
-              ({snapshot?.pending_approvals_count ?? 0} HITL)
-            </span>
+          <div className="mt-2 text-2xl font-bold text-white">
+            {money(snapshot?.weighted_pipeline_value ?? 0)}
           </div>
-          <div className="mt-1 text-[10px] text-slate-500">
-            {snapshot?.pending_drafts_count ?? 0} drafts pending
+          <div className="mt-1 text-xs text-sky-300/90">
+            MRR {money(snapshot?.retainer_mrr ?? 0)}/mo · {briefing?.completed_today_count ?? 0} done today
           </div>
         </button>
       </div>
 
-      {/* NEED YOUR ATTENTION SECTION */}
+      {/* Need Your Attention (Clean, Capped, Scannable) */}
       <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-        {/* Section Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-white">
             <ShieldCheck className="h-4 w-4 text-indigo-400" />
             <span>Need your attention</span>
+            <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-300">
+              {filteredItems.length}
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Mine | All | Unassigned Segmented Control */}
             <div className="inline-flex overflow-hidden rounded-lg border border-slate-800 bg-slate-900 text-[11px]">
               {(
                 [
-                  ["mine", `Mine ${counts.mine}`],
                   ["all", `All ${counts.all}`],
-                  ["unassigned", `Unassigned ${counts.unassigned}`],
+                  ["lead", `Lead ${counts.lead}`],
+                  ["activity", `Activity ${counts.activity}`],
                 ] as const
               ).map(([id, label]) => (
                 <button
                   key={id}
                   type="button"
-                  onClick={() => setScopeFilter(id)}
+                  onClick={() => setKindFilter(id)}
                   className={`px-2.5 py-1 font-medium transition ${
-                    scopeFilter === id
+                    kindFilter === id
                       ? "bg-indigo-600 text-white"
-                      : "text-slate-400 hover:text-white"
+                      : "text-slate-300 hover:bg-slate-800"
                   }`}
                 >
                   {label}
@@ -744,69 +558,7 @@ export function CommandCenter({
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={onRefresh}
-              disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-800 disabled:opacity-50"
-            >
-              <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
-              Refresh AI Plan
-            </button>
-          </div>
-        </div>
-
-        {/* Filter Toolbar Row */}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            {/* All | Lead | Activity */}
-            <div className="inline-flex overflow-hidden rounded-lg border border-slate-800 bg-slate-900 text-[11px]">
-              {(
-                [
-                  ["all", "All", counts.all],
-                  ["lead", "Lead", counts.lead],
-                  ["activity", "Activity", counts.activity],
-                ] as const
-              ).map(([id, label, count]) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setKindFilter(id)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 font-medium transition ${
-                    kindFilter === id
-                      ? "bg-indigo-600 text-white"
-                      : "text-slate-300 hover:bg-slate-800"
-                  }`}
-                >
-                  <span>{label}</span>
-                  <span
-                    className={`rounded px-1 text-[10px] ${
-                      kindFilter === id ? "bg-indigo-500 text-white" : "bg-slate-800 text-slate-400"
-                    }`}
-                  >
-                    {count}
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            {/* Owner Dropdown */}
-            <select
-              aria-label="Filter by owner"
-              value={ownerFilter}
-              onChange={(e) => setOwnerFilter(e.target.value)}
-              className="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-[11px] text-slate-200 focus:border-indigo-500 focus:outline-none"
-            >
-              <option value="all">All Owners</option>
-              {owners.map((o) => (
-                <option key={o} value={o}>
-                  {o}
-                </option>
-              ))}
-            </select>
-
-            {/* Activity Channel Pills */}
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="hidden flex-wrap items-center gap-1 sm:flex">
               {(
                 [
                   ["call", `Call (${counts.call})`],
@@ -821,7 +573,7 @@ export function CommandCenter({
                   onClick={() => setChannelFilter((prev) => (prev === ch ? "all" : ch))}
                   className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition ${
                     channelFilter === ch
-                      ? "border-indigo-500 bg-indigo-600/25 text-indigo-200"
+                      ? "border-indigo-500 bg-indigo-600/20 text-indigo-200"
                       : "border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-700"
                   }`}
                 >
@@ -830,50 +582,60 @@ export function CommandCenter({
                 </button>
               ))}
             </div>
-          </div>
 
-          {/* Sort + Refresh */}
-          <div className="flex items-center gap-1.5 text-[11px]">
-            <span className="text-slate-500">Sort:</span>
             <select
               aria-label="Sort attention items"
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as "newest" | "oldest" | "priority")}
+              onChange={(e) => setSortBy(e.target.value as "priority" | "newest")}
               className="rounded-lg border border-slate-800 bg-slate-900 px-2 py-1 text-[11px] text-slate-200 focus:border-indigo-500 focus:outline-none"
             >
+              <option value="priority">Priority first</option>
               <option value="newest">Newest first</option>
-              <option value="priority">Highest priority</option>
-              <option value="oldest">Oldest first</option>
             </select>
           </div>
         </div>
 
-        {/* Multi-Column Attention Cards Grid */}
-        {filteredItems.length === 0 ? (
+        {visibleItems.length === 0 ? (
           <div className="mt-4 rounded-xl border border-dashed border-slate-800 bg-slate-900/40 p-8 text-center">
-            <p className="text-xs text-slate-400">No items match the current filters.</p>
+            <p className="text-xs text-slate-400">All clear — nothing urgent matches this filter.</p>
             <button
               type="button"
               onClick={onRefresh}
               className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500"
             >
-              <Sparkles className="h-3.5 w-3.5" /> Refresh Companion Recommendations
+              <Sparkles className="h-3.5 w-3.5" /> Refresh AI Plan
             </button>
           </div>
         ) : (
-          <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
-            {filteredItems.map((item) => (
-              <AttentionCard
-                key={item.key}
-                item={item}
-                onAccept={onAccept}
-                onSnooze={onSnooze}
-                onDismiss={onDismiss}
-                onAskCompanion={onAskCompanion}
-                onCompleteActivity={onCompleteActivity}
-              />
-            ))}
-          </div>
+          <>
+            <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {visibleItems.map((item) => (
+                <AttentionCard
+                  key={item.key}
+                  item={item}
+                  onAccept={onAccept}
+                  onSnooze={onSnooze}
+                  onDismiss={onDismiss}
+                  onAskCompanion={onAskCompanion}
+                  onCompleteActivity={onCompleteActivity}
+                />
+              ))}
+            </div>
+
+            {filteredItems.length > INITIAL_CARD_LIMIT && (
+              <div className="mt-4 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setShowAll((v) => !v)}
+                  className="rounded-lg border border-slate-800 bg-slate-900 px-4 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-700 hover:text-white"
+                >
+                  {showAll
+                    ? "Show fewer"
+                    : `Show all ${filteredItems.length} items (+${filteredItems.length - INITIAL_CARD_LIMIT} more)`}
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

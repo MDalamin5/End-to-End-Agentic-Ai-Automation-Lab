@@ -71,6 +71,7 @@ export function ActivityTimeline({
   const [commentsOpenId, setCommentsOpenId] = useState<number | null>(null);
   const [commentsMap, setCommentsMap] = useState<Record<number, string[]>>({});
   const [commentInput, setCommentInput] = useState("");
+  const [showAllActivities, setShowAllActivities] = useState(false);
 
   const counts = useMemo(
     () => ({
@@ -332,7 +333,7 @@ export function ActivityTimeline({
             No activities match the current filter.
           </p>
         ) : (
-          filtered.map((act) => {
+          (showAllActivities ? filtered : filtered.slice(0, 5)).map((act) => {
             const draft = getDraft(act);
             const isDone = act.status === "completed";
             const isPendingReview = act.status === "pending_review";
@@ -609,6 +610,18 @@ export function ActivityTimeline({
           })
         )}
       </div>
+
+      {filtered.length > 5 && (
+        <div className="flex justify-center pt-1">
+          <button
+            type="button"
+            onClick={() => setShowAllActivities((v) => !v)}
+            className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-1 text-[11px] font-medium text-slate-300 hover:text-white"
+          >
+            {showAllActivities ? "Show fewer" : `Show all ${filtered.length} activities`}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
