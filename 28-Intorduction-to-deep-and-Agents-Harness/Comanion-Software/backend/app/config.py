@@ -41,9 +41,52 @@ class Settings(BaseSettings):
     default_model: str = "openai:gpt-4.1-mini"
     reasoning_model: str = "openai:gpt-4.1"
 
+    langsmith_tracing: bool = False
+    langchain_tracing_v2: bool = False
+    langsmith_api_key: str | None = None
+    langchain_api_key: str | None = None
+    langsmith_project: str = "companion-crm-harness"
+    langchain_project: str | None = None
+    langsmith_endpoint: str = "https://api.smith.langchain.com"
+
     workspace_dir: Path = BACKEND_ROOT / "workspace"
     skills_dir: Path = BACKEND_ROOT / "skills"
     agents_md_path: Path = BACKEND_ROOT / "AGENTS.md"
 
+    @property
+    def effective_langsmith_api_key(self) -> str | None:
+        return self.langsmith_api_key or self.langchain_api_key
+
+    @property
+    def effective_langsmith_project(self) -> str:
+        return self.langchain_project or self.langsmith_project
+
+    @property
+    def effective_langsmith_tracing(self) -> bool:
+        api_key = self.effective_langsmith_api_key
+        if not api_key:
+            return False
+        # Enable when explicitly requested OR when LANGCHAIN_API_KEY / LANGSMITH_API_KEY is configured
+        return bool(self.langsmith_tracing or self.langchain_tracing_v2 or api_key)
+
+
+def configure_langsmith_env(cfg: Settings) -> bool:
+    """Sync LangSmith/LangChain tracing settings to process env vars for LangGraph."""
+    api_key = cfg.effective_langsmith_api_key
+    enabled = cfg.effective_langsmith_tracing
+    if enabled and api_key:
+        os.environ["LANGSMITH_TRACING"] = "true"
+        os.environ["LANGCHAIN_TRACING_V2"] = "true"
+        os.environ["LANGSMITH_API_KEY"] = api_key
+        os.environ["LANGCHAIN_API_KEY"] = api_key
+        os.environ["LANGSMITH_PROJECT"] = cfg.effective_langsmith_project
+        os.environ["LANGCHAIN_PROJECT"] = cfg.effective_langsmith_project
+        os.environ["LANGSMITH_ENDPOINT"] = cfg.langsmith_endpoint
+    else:
+        os.environ["LANGSMITH_TRACING"] = "false"
+        os.environ["LANGCHAIN_TRACING_V2"] = "false"
+    return enabled
+
 
 settings = Settings()
+configure_langsmith_env(settings)

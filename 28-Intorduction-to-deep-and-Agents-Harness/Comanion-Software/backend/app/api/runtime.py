@@ -208,11 +208,21 @@ class AgentRuntime:
         """Run or resume a thread and yield typed SSE event strings."""
         agent = self.get_agent()
         run_id = uuid.uuid4().hex
+        turn_kind = "hitl-resume" if resume_command is not None else "chat-turn"
         config = {
+            "run_name": f"companion_crm.{turn_kind}",
+            "tags": ["companion-crm", f"role:{user_role}", turn_kind],
+            "metadata": {
+                "app": "companion-crm",
+                "thread_id": thread_id,
+                "user_role": user_role,
+                "run_id": run_id,
+                "turn_kind": turn_kind,
+            },
             "configurable": {
                 "thread_id": thread_id,
                 "user_role": user_role,
-            }
+            },
         }
         if message is not None:
             self.register_thread(thread_id, preview=message)

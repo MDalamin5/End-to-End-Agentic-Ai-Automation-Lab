@@ -40,6 +40,8 @@ def health_check() -> dict[str, Any]:
         "database": "connected" if db_ok else "error",
         "default_model": settings.default_model,
         "reasoning_model": settings.reasoning_model,
+        "langsmith_tracing": settings.effective_langsmith_tracing,
+        "langsmith_project": settings.effective_langsmith_project,
     }
 
 

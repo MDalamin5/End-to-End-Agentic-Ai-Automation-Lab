@@ -72,6 +72,25 @@ Interactive Swagger docs: `http://127.0.0.1:8000/docs`
 .venv/bin/python 28-Intorduction-to-deep-and-Agents-Harness/Comanion-Software/backend/scripts/export_openapi.py
 ```
 
+### 7. LangSmith Tracing & Automated Agent Evals
+
+Add your LangSmith key in `backend/.env`:
+```env
+LANGSMITH_TRACING=true
+LANGSMITH_API_KEY=lsv2_pt_...
+LANGSMITH_PROJECT=companion-crm-harness
+```
+Verify tracing is active at `GET /health` (`"langsmith_tracing": true`). Every chat turn and HITL resume automatically attaches `run_name`, `tags` (`companion-crm`, `role:<role>`, `chat-turn` / `hitl-resume`), and `metadata` (`thread_id`, `user_role`).
+
+Run the automated evaluation harness (offline or live against OpenAI + LangSmith):
+```bash
+# Deterministic offline eval (zero API cost)
+.venv/bin/python 28-Intorduction-to-deep-and-Agents-Harness/Comanion-Software/backend/scripts/eval_harness.py --mode offline
+
+# Live OpenAI eval + save Markdown report to /workspace/reports/eval_report.md
+.venv/bin/python 28-Intorduction-to-deep-and-Agents-Harness/Comanion-Software/backend/scripts/eval_harness.py --mode live --write-report
+```
+
 ---
 
 ## SSE & HITL `curl` Examples
